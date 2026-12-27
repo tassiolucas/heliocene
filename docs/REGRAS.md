@@ -66,6 +66,10 @@ Propulsor que exige suporte (gerador) só funciona com um na mesma nave. Havendo
 - Ações livres, com a nave junto da base: passar módulos entre base e nave, abastecer (1 de água = 1 tanque), devolver tanques, alijar passos.
 - Encerrar o ano libera nave e operação.
 
+## Deixar peças (`GameRules.leave`)
+
+- A qualquer momento a nave pode largar peças, menos a última. A água a bordo não muda e a patente volta para a mão.
+
 ## Corrida (`Race`)
 
 - Vale a amostra extraída no mundo pedido e trazida até a órbita baixa da Terra. Perder a nave perde as amostras a bordo.

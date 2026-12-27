@@ -170,6 +170,10 @@ func refresh() -> void:
 		_tabs.add_child(b)
 
 	Style.clear(_grid)
+	if tab == "base" and not near:
+		_grid.add_child(Style.para("A nave está em %s. As peças só trocam na órbita da Terra; aqui dá para escolher o motor em uso, na lista ao lado." % game.db.map.nodes[ship.node]["name"], 16, Style.DIM))
+	elif tab == "base" and base.modules.is_empty():
+		_grid.add_child(Style.para("A base está vazia: todas as peças estão na nave. Veja as Patentes para lançar outras.", 16, Style.DIM))
 	if tab == "base":
 		for i in base.modules.size():
 			_grid.add_child(_card(base.modules[i].tech_id, "Montar" if near else "Nave longe", "mais", near, "Forte", game.on_transfer.bind(base, ship, i)))

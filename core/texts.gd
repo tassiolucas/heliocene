@@ -99,6 +99,8 @@ static func event(ev: Dictionary) -> String:
 			return "Sem propulsão, a nave para em %s." % ev["em"]
 		"nave_perdida":
 			return "A nave deixou de existir."
+		"larga":
+			return "%s ficou em %s. A patente voltou para a sua mão." % [ev["peca"], ev["em"]]
 		"chegada":
 			return "Chegou: %s. Gastou %s; no tanque, %d." % [ev["em"], plural(ev["gasto"], "passo", "passos"), ev["resta"]]
 		"renda":

@@ -31,6 +31,8 @@ func _init() -> void:
 	_test_dice(db)
 	_test_turn(db)
 	_test_mission(db)
+	_test_guide(db)
+	_test_orbit(db)
 	_test_ship_model(db)
 	print("%d verificações, %d falhas" % [_count, _fails])
 	quit(1 if _fails > 0 else 0)
@@ -480,3 +482,66 @@ func _test_ship_model(db: ContentDB) -> void:
 	eq(ShipModel.tanks_for(0.0), 0, "sem água, sem tanque")
 	eq(ShipModel.tanks_for(40.0), ShipModel.MAX_TANKS, "o número de tanques desenhados tem teto")
 	model.free()
+
+
+## Seguir o conselheiro à risca leva a nave para casa.
+func _test_guide(db: ContentDB) -> void:
+	var sets := [["capsula_criogenica"], ["capsula_criogenica", "motor_nuclear_termico"],
+		["capsula_criogenica", "painel_fotovoltaico", "propulsor_hall", "motor_nuclear_termico"]]
+	var home := 0
+	var stuck: Array[String] = []
+	for mods: Array in sets:
+		for site: String in ["marte_boreal", "marte_arcadia", "lua_shackleton", "fobos", "deimos", "bennu", "ryugu", "ceres", "marte_orbita"]:
+			for water: int in [0, 6, 14, 25]:
+				var st: GameState = GameRules.new_game(db, "voo_livre", 5)
+				var ship: StackState = st.players[0].ship()
+				ship.modules.clear()
+				for id: String in mods:
+					ship.modules.append(ModuleState.new(id))
+				ship.node = site
+				ship.wet_pos = db.strip.pos_of_mass(minf(32.0, float(Flight.dry_mass(db, ship) + water)))
+				var tag: String = "%s, %d peças, %d de água" % [site, mods.size(), water]
+				var last := ""
+				for year in 40:
+					var g: Dictionary = Guide.to(db, ship, db.map.home, 0)
+					last = g["estado"]
+					if last == "faltar" and int(g["tira"]) > 0:
+						GameRules.extract(db, st, ship)
+						continue
+					if last == "soltar":
+						GameRules.jettison(db, st, ship, g["passos"])
+						check(Guide.to(db, ship, db.map.home, 0)["estado"] == "voar", "soltar o que o guia manda libera a volta: " + tag)
+						continue
+					if last == "largar":
+						var gone: Array = g["largar"]
+						for k in range(gone.size() - 1, -1, -1):
+							GameRules.leave(db, st, ship, gone[k])
+						check(["voar", "soltar", "faltar", "parada", "buscar"].has(Guide.to(db, ship, db.map.home, 0)["estado"]), "largar peças abre a volta: " + tag)
+						continue
+					if last in ["voar", "parada", "buscar"]:
+						var dest: String = db.map.home if last == "voar" else str(g["meio"])
+						var stops: Dictionary = Flight.plan(db, ship, g["motor"], false)["stops"]
+						check(stops.has(dest), "o guia só manda voar quando dá: " + tag)
+						ship.wet_pos -= (Flight.choose(stops[dest])[0] as Flight.Leg).spent()
+						ship.node = dest
+						if dest == db.map.home:
+							home += 1
+							break
+						continue
+					break
+				if ship.node != db.map.home:
+					stuck.append("%s (%s)" % [tag, last])
+	print("guia: %d voltas; sem volta: %s" % [home, stuck])
+	check(stuck.is_empty(), "toda situação testada tem volta: %s" % [stuck])
+
+
+func _test_orbit(db: ContentDB) -> void:
+	var trip: Dictionary = Orbit.between(db, "terra_leo", "marte_orbita")
+	check(absf(float(trip["dias"]) - 259.0) < 2.0, "Terra a Marte leva uns 259 dias")
+	check(absf(Orbit.speed("sol", trip["a"]["r"], trip["eixo"]) - 32.7) < 0.2, "sai a 32,7 km/s em torno do Sol")
+	check(absf(float(Orbit.between(db, "terra_leo", "lua_orbita")["dias"]) - 5.0) < 0.3, "Terra a Lua leva uns 5 dias")
+	check(Orbit.between(db, "marte_orbita", "marte_boreal").is_empty(), "descer da órbita não é transferência")
+	var a: Vector2 = Orbit.at(1.0, 1.524, 1.0)
+	check(absf(a.x - 1.524) < 0.001 and absf(a.y - PI) < 0.001, "a meia elipse termina do outro lado")
+	var b: Vector2 = Orbit.at(1.524, 1.0, 0.0)
+	check(absf(b.x - 1.524) < 0.001 and absf(b.y) < 0.001, "a volta começa no afélio")

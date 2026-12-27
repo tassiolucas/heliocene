@@ -161,7 +161,7 @@ func _page_home() -> void:
 		_box.add_child(_big("Continuar", "%s · ano %d" % [s["titulo"], s["ano"]], "ano", game.load_game.bind(s["id"]), Style.GOLD))
 	_box.add_child(_big("Jogar sozinho", "Corrida contra robôs", "foguete", show_page.bind("sozinho")))
 	_box.add_child(_big("Jogar com amigos", "No mesmo aparelho ou com código de sala", "tripulacao", show_page.bind("amigos"), Style.WATER))
-	_box.add_child(_big("Aprender a jogar", "Missão guiada: Marte, ida e volta", "livro", game.start_guided.bind("corrida_marte"), Color("c4a5ff")))
+	_box.add_child(_big("Aprender a jogar", "Passo a passo: Marte, ida e volta", "livro", game.start_guided.bind("corrida_marte"), Color("c4a5ff")))
 	var h: HBoxContainer = Style.row(8)
 	_box.add_child(h)
 	for a: Array in [["Voo livre", "mapa", game.start_guided.bind("voo_livre")], ["Partidas", "salvar", show_page.bind("salvas")], ["Opções", "menu", show_page.bind("opcoes")]]:
@@ -501,6 +501,13 @@ func _page_options() -> void:
 	_option("ROBÔS", "ritmo", ["Com calma", "Normal", "Rápidos"])
 	_option("TAMANHO DA INTERFACE", "texto", ["Menor", "Padrão", "Maior"])
 	_option("QUALIDADE DA IMAGEM", "qualidade", ["Automática", "Alta", "Leve"])
+	_title("DICAS NA TELA")
+	_choices(["Ligadas", "Desligadas"], 0 if Partidas.opcoes["dicas"] else 1, func(i: int) -> void:
+		Partidas.opcoes["dicas"] = i == 0
+		if i == 0:   # ligar de novo mostra tudo outra vez
+			Partidas.opcoes["vistas"] = ""
+		Partidas.gravar_opcoes()
+		show_page(page))
 	_title("MARGEM DE SEGURANÇA")
 	_choices(["Começa desligada", "Começa ligada"], 1 if Partidas.opcoes["margem"] else 0, func(i: int) -> void:
 		Partidas.opcoes["margem"] = i == 1

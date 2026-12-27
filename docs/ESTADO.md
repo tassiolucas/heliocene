@@ -85,6 +85,14 @@ Atualizado em 25/12/2026.
 - Teste local da sala: servidor `peer` em 127.0.0.1:9000 e a página com `?sinal=localhost:9000`.
 - Limite: sem servidor de retransmissão próprio, redes muito fechadas (VPN, empresa) podem impedir a ligação. O jogo confia nos participantes; não há proteção contra trapaça.
 
+## Feito (v0.9, 26/12): viagem orbital, guia e volta para casa
+
+- `core/orbit.gd`: transferência de Hohmann entre dois espaços do mapa (Kepler e vis-viva). `ui/transfer.gd` mostra a viagem inteira numa tomada só. Raios das órbitas e tempos em proporção real; mundos e nave ampliados; órbitas circulares e no mesmo plano. Só ilustra: as regras não mudaram com ela.
+- `core/guide.gd`: o conselheiro. Diz se a volta cabe, quanto de água falta ou sobra, onde fazer escala, onde buscar água e que peças deixar. Os testes seguem o conselho em 108 situações e todas chegam em casa.
+- Regra nova: deixar peças para trás (`GameRules.leave`). A patente volta para a mão. Sem ela, uma nave com duas ou mais peças ficava presa para sempre na superfície de Marte.
+- Antes de pousar, o painel do destino diz se dá para voltar de lá.
+- `ui/coach.gd`: cartões e seta. Os textos ficam no pacote (`intro` nos passos, `tips` nas partidas comuns). Dá para desligar nas opções.
+
 ## Limites conhecidos
 
 - Ângulos dos mundos são de composição, não de uma data real; asteroides do cinturão ficam um pouco afastados do seu raio para dar leitura.

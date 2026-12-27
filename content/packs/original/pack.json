@@ -136,7 +136,29 @@
        "type": "fuel",
        "min": 26
       },
-      "hint_button": "fuel"
+      "hint_button": "fuel",
+      "word": "Toque 4 vezes",
+      "intro": [
+       {
+        "title": "Bem-vindo, comandante",
+        "text": "Sua missão: levar uma tripulação a Marte e trazer de volta. Eu aponto cada passo."
+       },
+       {
+        "title": "Esta é a sua nave",
+        "text": "Ela espera em órbita da Terra, de tanque vazio.",
+        "target": "nave"
+       },
+       {
+        "title": "Água é tudo",
+        "text": "É o seu dinheiro e também o combustível. Este número é a reserva na base.",
+        "target": "agua"
+       },
+       {
+        "title": "O tanque da nave",
+        "text": "Cada quadro cheio paga uma [b]queima[/b]: um empurrão do motor para mudar de órbita.",
+        "target": "medidor"
+       }
+      ]
      },
      {
       "title": "Escolha o destino",
@@ -148,7 +170,13 @@
         "marte_orbita"
        ]
       },
-      "hint_node": "marte_orbita"
+      "hint_node": "marte_orbita",
+      "intro": [
+       {
+        "title": "Até onde dá para ir?",
+        "text": "Os [b]anéis verdes[/b] no mapa mostram onde a nave chega neste ano com a água que tem."
+       }
+      ]
      },
      {
       "title": "Voe até Marte",
@@ -161,7 +189,13 @@
         "marte_orbita_alta"
        ]
       },
-      "hint_button": "fly1"
+      "hint_button": "fly1",
+      "intro": [
+       {
+        "title": "Hora de voar",
+        "text": "Você vai ver a nave sair da Terra e seguir uma elipse até cruzar com Marte. É assim que se viaja no espaço: quase o tempo todo de motor desligado."
+       }
+      ]
      },
      {
       "title": "Passe o ano",
@@ -171,7 +205,18 @@
        "type": "year",
        "min": 2
       },
-      "hint_button": "end"
+      "hint_button": "end",
+      "intro": [
+       {
+        "title": "Você chegou a Marte!",
+        "text": "A nave está em órbita, lá no alto. Ainda falta descer até o gelo."
+       },
+       {
+        "title": "Um voo por ano",
+        "text": "A nave já voou. Passe o ano para ela poder voar de novo.",
+        "target": "end"
+       }
+      ]
      },
      {
       "title": "Desça ao polo",
@@ -181,17 +226,38 @@
        "type": "site",
        "body": "Marte"
       },
-      "hint_node": "marte_boreal"
+      "hint_node": "marte_boreal",
+      "intro": [
+       {
+        "title": "Por que descer?",
+        "text": "O tanque está quase vazio. O combustível da volta vai ser feito aqui, com o gelo do polo norte."
+       }
+      ]
      },
      {
-      "title": "Faça combustível",
-      "text": "Toque em [b]Extrair[/b] para tirar água do gelo.",
+      "title": "Prepare a volta",
+      "text": "Siga o cartão até tudo ficar verde.",
       "why": "Extrair é a operação do ano. Rende 1 mais a água do sítio, menos o índice da peça que extrai. Se não bastar, passe o ano e extraia de novo.",
       "done": {
-       "type": "fuel",
-       "min": 27
+       "type": "return"
       },
-      "hint_button": "extract"
+      "guide": true,
+      "intro": [
+       {
+        "title": "Pousou! E agora, como voltar?",
+        "text": "Este cartão mostra o que falta para a nave chegar à Terra. Quando tudo estiver verde, é só voar.",
+        "target": "missao"
+       },
+       {
+        "title": "Água na medida",
+        "text": "[b]Extrair[/b] tira água do gelo e põe no tanque. Pouca água não paga a volta; água demais deixa a nave pesada para decolar.",
+        "target": "extract"
+       },
+       {
+        "title": "Só no ano que vem",
+        "text": "Quem pousou neste ano só decola no próximo. O cartão avisa a hora."
+       }
+      ]
      },
      {
       "title": "Passe o ano",
@@ -200,16 +266,26 @@
       "done": {
        "type": "ready"
       },
-      "hint_button": "end"
+      "hint_button": "end",
+      "guide": true
      },
      {
       "title": "Volte para casa",
       "text": "Toque na [b]Órbita baixa da Terra[/b], ligue a [b]Margem de segurança[/b] e toque em [b]Voar[/b].",
       "why": "São três queimas: duas para vencer a gravidade de Marte e uma para sair de lá. A atmosfera da Terra faz o resto.",
       "done": {
-       "type": "home"
+       "type": "home",
+       "body": "Marte"
       },
-      "hint_node": "terra_leo"
+      "hint_node": "terra_leo",
+      "guide": true,
+      "intro": [
+       {
+        "title": "Tudo pronto para voltar",
+        "text": "Escolha a [b]Órbita baixa da Terra[/b]. São três queimas; a atmosfera da Terra freia o resto.",
+        "target": "missao"
+       }
+      ]
      }
     ],
     "win": "A tripulação voltou com combustível feito em Marte. Dá para gastar menos anos ou menos água?",
@@ -371,5 +447,59 @@
     }
    ]
   }
- }
+ },
+ "tips": [
+  {
+   "id": "corrida",
+   "when": "corrida",
+   "cards": [
+    {
+     "title": "A corrida",
+     "text": "Extraia água em cada mundo do objetivo e traga a amostra até a órbita da Terra. Quem terminar primeiro ganha.",
+     "target": "missao"
+    },
+    {
+     "title": "Antes de sair",
+     "text": "Monte a nave no Hangar e encha o tanque no [b]+[/b]. Mais peças pesam mais e rendem menos queimas.",
+     "target": "hangar"
+    },
+    {
+     "title": "Cada um joga um ano",
+     "text": "Depois de voar e extrair, passe o ano. A vez vai para o próximo.",
+     "target": "end"
+    }
+   ]
+  },
+  {
+   "id": "livre",
+   "when": "livre",
+   "cards": [
+    {
+     "title": "Voo livre",
+     "text": "Sem objetivo e sem pressa. Monte a nave, abasteça e toque em qualquer lugar com anel verde."
+    }
+   ]
+  },
+  {
+   "id": "sitio",
+   "when": "sitio",
+   "cards": [
+    {
+     "title": "Pousou! E agora, como voltar?",
+     "text": "Este cartão mostra o que falta para chegar à Terra e o botão faz o próximo passo.",
+     "target": "missao"
+    },
+    {
+     "title": "Água na medida",
+     "text": "[b]Extrair[/b] enche o tanque com água daqui. Pouca não paga a volta; demais deixa a nave pesada para decolar.",
+     "target": "extract"
+    },
+    {
+     "title": "Um voo por ano",
+     "text": "Quem pousou neste ano só decola no próximo.",
+     "target": "end"
+    }
+   ]
+  }
+ ]
 }

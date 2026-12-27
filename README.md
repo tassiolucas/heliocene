@@ -30,6 +30,8 @@ Esta é a versão 0.5: a Corrida a Marte guiada, o hangar onde a nave 3D muda co
 - **386 verificações automáticas** das regras, sem interface.
 
 - Corrida de 1 a 4 jogadores: seis destinos, robôs em três níveis, amigos no mesmo aparelho ou em aparelhos diferentes com um código de sala.
+- Viagem orbital animada: órbita de espera, queima, elipse de transferência com os mundos em movimento e captura, com velocidade e distância de verdade.
+- Guia na tela: cartões que explicam e uma seta que mostra onde tocar; um cartão calcula o que falta para voltar à Terra.
 - Partidas salvas sozinhas no aparelho, com "Continuar" no menu; opções de cenas, ritmo, tamanho e qualidade.
 
 ## Como abrir
@@ -55,7 +57,7 @@ godot --headless --path . -s tests/run_tests.gd
 
 O mesmo roda no GitHub Actions (`.github/workflows/pagina.yml`), que também publica a página a cada push na `main`.
 
-`tests/robos.gd` joga partidas inteiras entre robôs em cada destino.
+`tests/guia.gd` joga a missão guiada tocando só onde a seta aponta. `tests/robos.gd` joga partidas inteiras entre robôs em cada destino.
 
 ## Mapa
 

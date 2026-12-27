@@ -223,6 +223,23 @@ static func jettison(_db: ContentDB, state: GameState, stack: StackState, steps:
 	return _log(state, {"t": "alija", "passos": steps})
 
 
+## Deixa uma peça para trás. A nave fica mais leve e a patente volta para a mão.
+static func check_leave(stack: StackState, index: int) -> Verdict:
+	var v := Verdict.new()
+	if index < 0 or index >= stack.modules.size() or stack.modules.size() < 2:
+		v.add("sem_propulsor")
+	return v
+
+
+static func leave(db: ContentDB, state: GameState, stack: StackState, index: int) -> Array[Dictionary]:
+	var water: float = Flight.fuel_mass(db, stack)
+	var id: String = stack.modules[index].tech_id
+	stack.modules.remove_at(index)
+	Flight.rebalance(db, stack, water)
+	state.players[stack.owner].hand.append(id)
+	return _log(state, {"t": "larga", "peca": db.tech_name(id), "em": db.map.nodes[stack.node]["name"]})
+
+
 # ------------------------------------------------------------ passagem do ano
 ## Passa a vez. Quando todos já jogaram, o ano vira.
 static func end_turn(_db: ContentDB, state: GameState) -> Array[Dictionary]:

@@ -37,6 +37,11 @@ var _glow: Panel
 var _reveal := ""              # espaço a trazer para a parte visível
 var _last_selected := ""
 var _hint := ""
+var _word := ""                  # o que a seta diz
+var _rows: VBoxContainer         # conferência da volta
+var _action := Callable()        # o que o botão do cartão faz agora
+var _plan_key := ""
+var _plan: Dictionary = {}
 var _panel_t := 0.0
 var _dock_t := 1.0
 var _time := 0.0
@@ -115,6 +120,8 @@ func _build_top() -> void:
 	v.add_child(_mission_title)
 	_mission_text = _rich("")
 	v.add_child(_mission_text)
+	_rows = Style.col(1)
+	v.add_child(_rows)
 	_mission_button = Style.button("Mostrar", "mira", _on_mission_button, "Ouro")
 	_mission_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(_mission_button)
@@ -257,8 +264,8 @@ func _process(delta: float) -> void:
 
 ## Contorno dourado que pulsa em volta do botão que a missão pede.
 func _place_glow() -> void:
-	var t: Control = targets.get(_hint)
-	_glow.visible = is_instance_valid(t) and t.is_visible_in_tree() and not game.hangar.visible
+	var t: Control = _mission_button if _hint == "missao" else targets.get(_hint)
+	_glow.visible = is_instance_valid(t) and t.is_visible_in_tree() and not game.hangar.visible and not game.coach.busy()
 	if _glow.visible:
 		var grow: float = 2.0 + 3.0 * (0.5 + 0.5 * sin(_time * 5.0))
 		var r: Rect2 = t.get_global_rect().grow(grow)
@@ -423,6 +430,8 @@ func _fill_destination() -> void:
 		for step in game.options[0].path():
 			for note: Dictionary in step.notes:
 				notes.append(Texts.event(note))
+		if game.db.map.is_site(id) and game.engine >= 0:
+			_warn_return(id)
 		if not notes.is_empty():
 			_body.add_child(Style.label("No caminho", 13, Style.DIM, 650))
 			for t in notes:
@@ -445,6 +454,27 @@ func _fill_destination() -> void:
 		var why: Verdict = Flight.diagnose(game.db, ship, game.engine, game.afterburn, id)
 		for r in why.reasons:
 			_body.add_child(Style.para(r.text(), 14))
+
+
+## Antes de pousar: esta nave consegue voltar dali?
+func _warn_return(id: String) -> void:
+	var ship: StackState = game.ship()
+	var plan: Dictionary = Guide.after(game.db, ship, game.options[0], game.db.map.home)
+	match str(plan["estado"]):
+		"largar":
+			var names: Array = (plan["largar"] as Array).map(func(i: int) -> String: return game.db.tech_name(ship.modules[i].tech_id))
+			_note("Daqui a nave não volta inteira", "aviso", Style.WARN)
+			_body.add_child(Style.para("Pesada demais para vencer a gravidade. Para voltar, teria de deixar lá: %s." % ", ".join(names), 14))
+		"nada":
+			_note("Daqui esta nave não volta", "aviso", Style.DANGER)
+			_body.add_child(Style.para("Nem com o tanque cheio. Leve um motor mais forte ou menos peças.", 14))
+		"faltar":
+			if int(plan["tira"]) > 0:
+				_body.add_child(_line("extrair", "Para voltar, faça %d de água lá" % int(plan["falta"]), Style.WATER))
+			else:
+				_note("Daqui falta água para voltar", "aviso", Style.WARN)
+		_:
+			_body.add_child(_line("certo", "Dá para voltar de lá", Style.TEAL))
 
 
 func _line(icon_id: String, text: String, color: Color) -> HBoxContainer:
@@ -680,6 +710,20 @@ func _show_race() -> void:
 			missing.append(t["name"])
 			if next == "":
 				next = _best_site(t["bodies"])
+	if _away() and game.can_act():
+		var here: String = Race.target_of(game.db, st, p.ship().node)
+		var dig_here: bool = here != "" and not p.aboard.has(here) and not p.delivered.has(here) and int(GameRules.yield_at(game.db, p.ship(), p.ship().node)) > 0
+		if dig_here:
+			_mission_title.text = "Pegue a amostra: %s" % Race.target_name(game.db, st, here)
+			_mission_text.text = "Extraia água aqui para levar a amostra." if not p.operation_done else "A operação deste ano já foi. Passe o ano e extraia."
+			if p.operation_done:
+				_do_next("Passar ano", "ano", game.on_end_year)
+			else:
+				_do_next("Extrair", "extrair", game.on_extract)
+			return
+		if not carried.is_empty():
+			_show_return("Leve à Terra: %s" % ", ".join(carried), "" if missing.is_empty() else "Ou siga antes para: %s." % ", ".join(missing))
+			return
 	_mission_title.text = "%s · ano %d de %d" % [Race.goals(game.db)[st.goal]["name"], st.year, st.limit]
 	var text := ""
 	if p.ship().modules.is_empty():
@@ -710,6 +754,15 @@ func _best_site(bodies: Array) -> String:
 
 
 func _show_mission() -> void:
+	Style.clear(_rows)
+	_rows.visible = false
+	_mission_text.visible = true
+	_action = Callable()
+	_word = ""
+	_tell_mission()
+
+
+func _tell_mission() -> void:
 	if game.state.scenario == "corrida":
 		_show_race()
 		return
@@ -719,6 +772,8 @@ func _show_mission() -> void:
 	_hint = ""
 	game.map_view.hint_node = ""
 	if list.is_empty():
+		if _away() and game.can_act():
+			_show_return("Volta para a Terra", "")
 		return
 	var at: int = game.state.mission_step
 	_mission_button.visible = true
@@ -737,6 +792,11 @@ func _show_mission() -> void:
 		_hint = "hangar"
 	else:
 		var step: Dictionary = list[at]
+		if bool(step.get("guide", false)) and _away() and game.db.map.nodes[game.ship().node]["body"] != "terra":
+			_show_return("Volta para a Terra", "" if not _why_open else "[color=#93a3bf]%s[/color]" % step["why"])
+			_mission_dots.queue_redraw()
+			return
+		_word = str(step.get("word", ""))
 		_mission_title.text = str(step["title"])
 		_mission_text.text = str(step["text"]) + ("\n[color=#93a3bf]%s[/color]" % step["why"] if _why_open else "")
 		var node: String = str(step.get("hint_node", ""))
@@ -757,12 +817,132 @@ func _show_mission() -> void:
 	_mission_dots.queue_redraw()
 
 
+# ------------------------------------------------------------------ volta para casa
+## O que falta para chegar à Terra. Só refaz a conta quando a nave muda.
+func _return_plan() -> Dictionary:
+	var s: StackState = game.ship()
+	var ids: Array = s.modules.map(func(m: ModuleState) -> String: return m.tech_id)
+	var key: String = "%s|%d|%s|%d|%s" % [s.node, s.wet_pos, ids, game.engine, s.moved]
+	if key != _plan_key:
+		_plan_key = key
+		_plan = Guide.to(game.db, s, game.db.map.home, game.engine)
+	return _plan
+
+
+## Cartão da volta: três coisas para ficarem verdes e um botão com o próximo passo.
+func _show_return(title: String, note: String) -> void:
+	var s: StackState = game.ship()
+	var p: PlayerState = game.player()
+	var plan: Dictionary = _return_plan()
+	var state: String = plan["estado"]
+	var home: String = game.db.map.home
+	_mission.visible = true
+	_mission_title.text = title
+	_mission_text.text = note
+	_mission_text.visible = note != ""
+	_rows.visible = true
+	var land: bool = game.db.map.is_site(s.node)
+	var motor: String = "" if int(plan["motor"]) < 0 else game.db.tech_name(s.modules[int(plan["motor"])].tech_id)
+	var lean: float = 0.0
+	if state == "soltar":
+		lean = Flight.wet_mass(game.db, s) - game.db.strip.mass_at(float(s.wet_pos - int(plan["passos"])))
+	var water_ok: bool = state in ["voar", "soltar", "parada"]
+	if state == "nada":
+		_check(false, "Nenhum motor a bordo volta daqui, nem com o tanque cheio")
+	elif state == "largar":
+		var names: Array = (plan["largar"] as Array).map(func(i: int) -> String: return game.db.tech_name(s.modules[i].tech_id))
+		_check(false, "Pesada demais para voltar inteira")
+		_check(false, "Deixe aqui: %s" % ", ".join(names))
+	elif state == "buscar":
+		_check(false, "Falta água para a volta")
+		_check(true, "Dá para fazer em %s" % game.db.map.nodes[plan["meio"]]["name"])
+	else:
+		_check(water_ok, "Água para a volta" if water_ok else "Faltam %d de água para a volta" % int(plan["falta"]))
+		_check(state != "soltar", ("Leve o bastante para decolar" if land else "Leve o bastante para o motor") if state != "soltar" else "Pesada demais: sobram %s de água" % Game.num(snappedf(lean, 0.1)))
+	_check(not s.moved, "Pronta para voar neste ano" if not s.moved else "Já voou neste ano: só voa no próximo")
+	_mission_button.visible = true
+	if state == "largar":
+		_do_next("Deixar %s" % Texts.plural((plan["largar"] as Array).size(), "peça", "peças"), "massa", game.on_leave.bind(plan["largar"]))
+	elif state == "faltar" and int(plan["tira"]) > 0 and not p.operation_done:
+		_do_next("Extrair +%d" % int(plan["tira"]), "extrair", game.on_extract)
+	elif state == "soltar":
+		_do_next("Soltar %s" % Game.num(snappedf(lean, 0.1)), "agua", game.on_lighten.bind(int(plan["passos"])))
+	elif s.moved or (state == "faltar" and int(plan["tira"]) > 0):
+		_do_next("Passar ano", "ano", game.on_end_year)
+	elif state in ["voar", "parada", "buscar"]:
+		var goal: String = home if state == "voar" else str(plan["meio"])
+		game.map_view.hint_node = goal
+		if game.selected == goal and game.engine == int(plan["motor"]):
+			_mission_button.visible = false
+			_hint = "safety" if targets.has("safety") and not game.safety else "fly0"
+			_word = "Tire o dado do caminho" if _hint == "safety" else "Voe por aqui"
+			return
+		if state == "parada":
+			_mission_text.visible = true
+			_mission_text.text = "Não dá num ano só: pare em [b]%s[/b] e siga no ano que vem." % game.db.map.nodes[goal]["name"]
+		_do_next("Escolher a volta" if state != "buscar" else "Ir buscar", "foguete", func() -> void:
+			if game.engine != int(plan["motor"]):
+				game.use_engine(int(plan["motor"]))
+				toast("Motor em uso: %s." % motor)
+			game.selected = goal
+			game.refresh())
+	else:
+		_mission_button.visible = false
+		_mission_text.visible = true
+		_mission_text.text = "Procure um lugar com água ao alcance ou peça ajuda da base: recomece se a nave ficou presa."
+
+
+func _check(ok: bool, text: String) -> void:
+	_rows.add_child(_line("certo" if ok else "fechar", text, Style.TEAL if ok else Style.WARN))
+
+
+func _do_next(text: String, icon_id: String, action: Callable) -> void:
+	_set_mission_button(text, icon_id)
+	_action = action
+	_hint = "missao"
+	_word = "Próximo passo"
+
+
+func _away() -> bool:
+	var s: StackState = game.ship()
+	return not s.modules.is_empty() and s.node != game.db.map.home
+
+
+# ------------------------------------------------------------------ alvos do guia
+## Onde está na tela aquilo de que o guia fala.
+func spot(key: String) -> Rect2:
+	var c: Control = {"agua": _water_chip, "medidor": _gauge, "missao": _mission}.get(key, targets.get(key))
+	if key == "nave":
+		return game.map_view.ship_rect()
+	if key.begins_with("no:"):
+		return game.map_view.node_rect(key.trim_prefix("no:"))
+	return c.get_global_rect() if is_instance_valid(c) and c.is_visible_in_tree() else Rect2()
+
+
+## Alvo da seta: o botão que a missão pede ou, sem botão, o espaço no mapa.
+func next_spot() -> Rect2:
+	if _hint == "missao":
+		return _mission_button.get_global_rect() if _mission_button.is_visible_in_tree() else Rect2()
+	if _hint != "":
+		var there: Rect2 = spot(_hint)
+		if there.has_area():
+			return there
+	return spot("no:" + game.map_view.hint_node) if game.map_view.hint_node != "" and game.state.scenario != "corrida" else Rect2()
+
+
+func next_word() -> String:
+	return _word if _word != "" else "Toque aqui"
+
+
 func _set_mission_button(text: String, icon_id: String) -> void:
 	_mission_button.text = text
 	_mission_button.icon = Style.icon(icon_id)
 
 
 func _on_mission_button() -> void:
+	if _action.is_valid():
+		_action.call()
+		return
 	if game.state.scenario == "corrida":
 		if game.state.over:
 			game.menu.show_page("fim")

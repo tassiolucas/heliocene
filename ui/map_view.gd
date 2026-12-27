@@ -5,7 +5,6 @@ class_name MapView extends Node2D
 
 signal node_clicked(id: String)
 signal node_hovered(id: String)
-signal arrived                    # a nave terminou a viagem animada
 
 const SHIP_PX := 120.0           # comprimento da nave na tela, parada
 const COL_SHIP := Color("ffe08a")
@@ -53,24 +52,13 @@ var _time := 0.0
 var _owner := -1                 # de quem é a nave principal
 var _rivals: Array[Dictionary] = []   # outras naves: {model, node, color, name, px}
 var drift := false               # menu: o mapa gira sozinho
-var rate := 1.0                  # velocidade da viagem animada
 var fixed_quality := 0           # 0 automática, 1 alta, 2 leve
 var _ship_at := Vector3.INF      # onde a nave aparece; desliza até ship_node
 var _font: Font
 var _camera: Camera3D
 var _world: Node3D
 var _ship: ShipModel
-var _voyage := PackedVector3Array()     # pontos do caminho; vazio = parada
-var _marks := PackedFloat32Array()      # distância percorrida em cada ponto
-var _burns: Array = []                  # [distância, freia?]
-var _done := 0.0                        # quanto já andou
-var _pace := 1.0
-var _flip := 0.0                        # 0 = proa à frente; 1 = popa à frente, freando
-var _heading := Vector3.RIGHT
-var _engine := ""
 var _ship_px := Vector2.ZERO           # onde a nave está na tela
-var _big := 0.0                         # 0 parada, 1 em viagem (nave maior)
-var _cam_from: Array = []
 var _ship_goal := Vector2(-50, -50)
 var _ship_off := Vector2(-50, -50)
 var _spinners: Array[Node3D] = []
@@ -122,17 +110,13 @@ func _process(delta: float) -> void:
 	if drift:
 		yaw += delta * 1.6
 		_place_camera()
-	var sailing: bool = is_sailing()
-	if sailing:
-		_advance_voyage(delta)
-	elif ship_node != "":
+	if ship_node != "":
 		var goal: Vector3 = db.map.nodes[ship_node]["pos"]
 		_ship_at = goal if _ship_at == Vector3.INF else _ship_at.lerp(goal, 1.0 - exp(-delta * 4.0))
 	else:
 		_ship_at = Vector3.INF
-	_big = lerpf(_big, 1.0 if sailing else 0.0, 1.0 - exp(-delta * 3.0))
-	_layer_rect.modulate.a = lerpf(_layer_rect.modulate.a, 0.0 if sailing or cinema or drift else 1.0, 1.0 - exp(-delta * 7.0))
-	if _dirty and not ((sailing or drift) and _layer_rect.modulate.a < 0.05):
+	_layer_rect.modulate.a = lerpf(_layer_rect.modulate.a, 0.0 if cinema or drift else 1.0, 1.0 - exp(-delta * 7.0))
+	if _dirty and not (drift and _layer_rect.modulate.a < 0.05):
 		_dirty = false
 		_project()
 		_place_ship()
@@ -149,102 +133,8 @@ func body_name(id: String) -> String:
 	return str(_bodies[id]["name"]).capitalize() if _bodies.has(id) else ""
 
 
-func is_sailing() -> bool:
-	return not _voyage.is_empty()
-
-
-## A nave percorre a rota voada. Acelera nas queimas de partida, vira de popa e
-## freia nas de chegada, e a câmera vai junto. Emite `arrived` no fim.
-func sail(path: Array, last_node: String, engine_id: String) -> void:
-	_voyage = PackedVector3Array()
-	_marks = PackedFloat32Array()
-	_burns.clear()
-	_engine = engine_id
-	var total := 0.0
-	var stops: Array = []
-	for leg: Dictionary in path:
-		if leg.edge_in >= 0:
-			var pts: PackedVector3Array = _curves[leg.edge_in].duplicate()
-			var here: Vector3 = db.map.nodes[leg.node]["pos"]
-			if pts[0].distance_to(here) < pts[pts.size() - 1].distance_to(here):
-				pts.reverse()
-			for q in pts:
-				if not _voyage.is_empty():
-					total += q.distance_to(_voyage[_voyage.size() - 1])
-				_voyage.append(q)
-				_marks.append(total)
-			if (leg.notes as Array).any(func(n: String) -> bool: return n in ["queima", "queima_pouso"]):
-				stops.append(total)
-		if leg.node == last_node:
-			break
-	if total < 0.01:
-		_voyage = PackedVector3Array()
-		arrived.emit.call_deferred()
-		return
-	for k in stops.size():
-		_burns.append([stops[k], stops.size() > 1 and k == stops.size() - 1 or float(stops[k]) > total * 0.6])
-	_done = 0.0
-	_flip = 0.0
-	_pace = total / clampf(2.4 + total * 0.12, 3.2, 6.5)
-	_ship_at = _voyage[0]
-	_heading = (_voyage[1] - _voyage[0]).normalized()
-	_stop_tween()
-	_cam_from = [target, distance, pitch, yaw]
-
-
-func skip_voyage() -> void:
-	if is_sailing():
-		_done = _marks[_marks.size() - 1]
-
-
-func _advance_voyage(delta: float) -> void:
-	var total: float = _marks[_marks.size() - 1]
-	var u: float = _done / total
-	# Parte devagar, ganha velocidade e chega devagar.
-	var speed: float = _pace * (0.25 + 1.45 * sin(PI * clampf(u, 0.02, 0.98)))
-	_done = minf(total, _done + speed * rate * minf(delta, 0.05))
-	var at: Vector3 = _along(_done)
-	var ahead: Vector3 = _along(minf(total, _done + total * 0.03))
-	if ahead.distance_to(at) > 0.001:
-		_heading = _heading.slerp((ahead - at).normalized(), 1.0 - exp(-delta * 6.0)).normalized()
-	_ship_at = at
-	var span: float = clampf(total * 0.13, 0.5, 3.0)
-	var power := 0.0
-	var turned := false
-	for b: Array in _burns:
-		var d: float = _done - float(b[0])
-		if b[1]:
-			turned = turned or (d > -span * 2.6 and d < span)
-			power = maxf(power, smoothstep(-span * 1.5, -span * 1.1, d) * (1.0 - smoothstep(0.0, span * 0.5, d)))
-		else:
-			power = maxf(power, smoothstep(-span * 0.5, -span * 0.2, d) * (1.0 - smoothstep(span, span * 1.7, d)))
-	var before: float = _flip
-	_flip = move_toward(_flip, 1.0 if turned else 0.0, delta * 1.6)
-	_ship.burn(_engine, power)
-	_ship.thrusters(1.0 if absf(_flip - before) > 0.0001 else 0.0)
-	# Câmera: entra na viagem em meio segundo e segue de perto.
-	var k: float = smoothstep(0.0, 0.18, u)
-	target = (_cam_from[0] as Vector3).lerp(at, k)
-	distance = lerpf(_cam_from[1], 17.0 * fit(), k)
-	pitch = lerpf(_cam_from[2], 30.0, k)
-	yaw = float(_cam_from[3]) + 16.0 * sin(u * PI)
-	_place_camera()
-	if _done >= total:
-		_voyage = PackedVector3Array()
-		_ship.burn("", 0.0)
-		_ship.thrusters(0.0)
-		arrived.emit()
-
-
-func _along(d: float) -> Vector3:
-	var i: int = clampi(_marks.bsearch(d), 1, _marks.size() - 1)
-	var a: float = _marks[i - 1]
-	var b: float = _marks[i]
-	return _voyage[i - 1].lerp(_voyage[i], 0.0 if b - a < 0.00001 else clampf((d - a) / (b - a), 0.0, 1.0))
-
-
 ## A nave fica na própria cena do mapa, à frente dos mundos, com tamanho de tela
-## constante: flutua ao lado do ponto quando parada e vai sobre a rota em viagem.
+## constante, flutuando ao lado do ponto. A viagem em si é da TransferScene.
 func _pose_ship(_delta: float) -> void:
 	_ship.visible = _ship_at != Vector3.INF and not _camera.is_position_behind(_ship_at)
 	if not _ship.visible:
@@ -252,17 +142,13 @@ func _pose_ship(_delta: float) -> void:
 	_ship_off = _ship_off.lerp(_ship_goal, 0.1)
 	var k: float = _ship_scale()
 	var at: Vector2 = _camera.unproject_position(_ship_at)
-	_ship_px = at + (_ship_off + Vector2(0, 3.0 * sin(_time * 1.6))) * (1.0 - _big)
+	_ship_px = at + _ship_off + Vector2(0, 3.0 * sin(_time * 1.6))
 	var depth: float = maxf(2.0, (_camera.position - _ship_at).dot(_camera.basis.z) * 0.62)
 	_ship.position = _camera.project_position(_ship_px, depth)
 	var px: float = depth * 2.0 * tan(deg_to_rad(_camera.fov / 2.0)) / get_viewport_rect().size.y
-	_ship.scale = Vector3.ONE * px * SHIP_PX * k * (1.0 + 0.9 * _big) / _ship.span
+	_ship.scale = Vector3.ONE * px * SHIP_PX * k / _ship.span
 	var rest: Basis = _camera.basis * Basis.from_euler(Vector3(0.25, 0.5 + 0.4 * sin(_time * 0.3), 0.08 * sin(_time * 0.7)))
-	var x: Vector3 = _heading * _ship.push_dir(_engine)
-	var z: Vector3 = _camera.basis.z
-	var y: Vector3 = z.cross(x).normalized() if absf(z.dot(x)) < 0.98 else _camera.basis.y
-	var fly_basis := Basis(x, y, x.cross(y)).rotated(y, PI * smoothstep(0.0, 1.0, _flip)).rotated(x, 0.25 * sin(_time * 0.8))
-	_ship.basis = Basis(rest.get_rotation_quaternion().slerp(fly_basis.get_rotation_quaternion(), smoothstep(0.1, 0.6, _big))).scaled(_ship.scale)
+	_ship.basis = rest.scaled(_ship.scale)
 
 
 ## Naves dos outros jogadores: menores, com a cor e o nome de cada um.
@@ -451,7 +337,7 @@ func _build_world() -> void:
 	fill.rotation_degrees = Vector3(-12, 28, 0)
 	_camera.add_child(fill)
 
-	_build_stars()
+	_world.add_child(WorldModel.stars(COL_BG))
 	_build_rings()
 	for b: Dictionary in db.map.meta.get("bodies", []):
 		_build_body(b)
@@ -490,74 +376,11 @@ func _build_body(b: Dictionary) -> void:
 	var r: float = float(b["r"])
 	var id: String = str(b["id"])
 	_bodies[id] = {"pos": pos, "r": r, "name": str(b["name"])}
-	var mesh := MeshInstance3D.new()
-	mesh.position = pos
-	mesh.scale = Vector3.ONE * r
-	var mat := StandardMaterial3D.new()
-	mat.roughness = 1.0
-	mat.metallic_specular = 0.15
-	if b.has("shape"):
-		mesh.mesh = load("res://assets/rochas/%s.obj" % b["shape"])
-		mat.albedo_color = (CLASS_COLORS.get(str(b.get("class", "")), Color.GRAY) as Color).lerp(Color("a39b90"), 0.35)
-		mat.albedo_texture = load("res://assets/mundos/fobos.jpg")
-		mat.uv1_triplanar = true
-		mat.uv1_scale = Vector3.ONE * 0.6
-	else:
-		var sphere := SphereMesh.new()
-		sphere.radius = 1.0
-		sphere.height = 2.0
-		sphere.radial_segments = 64
-		sphere.rings = 32
-		mesh.mesh = sphere
-		if b.has("tex"):
-			mat.albedo_texture = load("res://assets/mundos/%s.jpg" % b["tex"])
-	mesh.material_override = mat
-	if id == "sol":
-		var fire := ShaderMaterial.new()
-		fire.shader = load("res://ui/sol.gdshader")
-		mesh.material_override = fire
-		_halo(pos, r * 6.5, Color(1.0, 0.62, 0.2, 0.85))
-	elif id in ["terra", "venus", "marte", "jupiter"]:
-		var glow: Color = {"terra": Color(0.3, 0.6, 1.0), "venus": Color(1.0, 0.75, 0.35),
-			"marte": Color(1.0, 0.45, 0.25), "jupiter": Color(0.95, 0.7, 0.45)}[id]
-		var air := MeshInstance3D.new()
-		air.mesh = mesh.mesh
-		air.position = pos
-		air.scale = Vector3.ONE * r * 1.045
-		var am := ShaderMaterial.new()
-		am.shader = load("res://ui/atmosfera.gdshader")
-		am.set_shader_parameter("cor", glow)
-		air.material_override = am
-		_world.add_child(air)
-	mesh.rotation.z = 0.2
-	_world.add_child(mesh)
-	_spinners.append(mesh)
-
-
-func _halo(pos: Vector3, size: float, color: Color) -> void:
-	var grad := Gradient.new()
-	grad.offsets = PackedFloat32Array([0.0, 0.28, 0.45, 1.0])
-	grad.colors = PackedColorArray([color, Color(color, 0.55), Color(color, 0.16), Color(color, 0.0)])
-	var tex := GradientTexture2D.new()
-	tex.gradient = grad
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	tex.width = 256
-	tex.height = 256
-	var quad := QuadMesh.new()
-	quad.size = Vector2(size, size)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.albedo_texture = tex
-	quad.material = mat
-	var inst := MeshInstance3D.new()
-	inst.mesh = quad
-	inst.position = pos
-	_world.add_child(inst)
+	var world: Node3D = WorldModel.make(b)
+	world.position = pos
+	world.scale = Vector3.ONE * r
+	_world.add_child(world)
+	_spinners.append(world.get_child(0))
 
 
 ## Faixas das zonas solares e órbitas dos planetas, no plano da eclíptica.
@@ -628,34 +451,6 @@ func _ring(r0: float, r1: float, color: Color, alpha: float) -> void:
 	var inst := MeshInstance3D.new()
 	inst.mesh = st.commit()
 	inst.position.y = -0.4
-	_world.add_child(inst)
-
-
-## Estrelas como pontos numa esfera distante, sempre voltados para a câmera.
-func _build_stars() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.vertex_color_use_as_albedo = true
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.billboard_keep_scale = true
-	quad.material = mat
-	mm.mesh = quad
-	mm.instance_count = 2600
-	for i in mm.instance_count:
-		var d := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
-		var glow: float = pow(rng.randf(), 4.0)
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * lerpf(0.55, 1.5, glow)), d * 430.0))
-		var tint: Color = Color("ffd9b0").lerp(Color("b9d2ff"), rng.randf())
-		mm.set_instance_color(i, COL_BG.lerp(tint, lerpf(0.22, 1.0, glow)))
-	var inst := MultiMeshInstance3D.new()
-	inst.multimesh = mm
 	_world.add_child(inst)
 
 
@@ -780,10 +575,6 @@ func _move_camera(to: Vector3, dist: float, pit: float, yw: float, animate: bool
 # ------------------------------------------------------------------ entrada
 func _unhandled_input(event: InputEvent) -> void:
 	if drift:
-		return
-	if is_sailing():
-		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
-			skip_voyage()
 		return
 	if event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
@@ -973,22 +764,7 @@ func _ship_scale() -> float:
 
 
 func _draw_ship() -> void:
-	if not _ship.visible:
-		return
-	if is_sailing():   # rastro da viagem, mais forte perto da nave
-		var pts := PackedVector2Array()
-		var cols := PackedColorArray()
-		var total: float = _marks[_marks.size() - 1]
-		for i in 25:
-			var d: float = _done - total * 0.3 * (1.0 - i / 24.0)
-			if d < 0.0:
-				continue
-			var p: Vector3 = _along(d)
-			if not _camera.is_position_behind(p):
-				pts.append(_camera.unproject_position(p))
-				cols.append(Color(COL_ROUTE, 0.75 * i / 24.0))
-		if pts.size() > 1:
-			_fx.draw_polyline_colors(pts, cols, 3.0, true)
+	if not _ship.visible or _ship_at == Vector3.INF:
 		return
 	var at: Vector2 = _camera.unproject_position(_ship_at)
 	var dir: Vector2 = (_ship_px - at).normalized()
@@ -1002,6 +778,13 @@ func ship_rect() -> Rect2:
 		return Rect2()
 	var half := Vector2(62, 44) * _ship_scale()
 	return Rect2(_camera.unproject_position(_ship_at) + _ship_goal - half, half * 2.0)
+
+
+## Área de um espaço do mapa na tela, para o guia apontar.
+func node_rect(id: String) -> Rect2:
+	if not _screen.has(id) or _hidden.has(id):
+		return Rect2()
+	return Rect2(_screen[id], Vector2.ZERO).grow(24.0 * _symbol_scale())
 
 
 ## Tamanho de um pixel da tela, em unidades do mundo, na profundidade do ponto.

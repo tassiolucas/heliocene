@@ -1,10 +1,10 @@
 class_name FlightScene extends Control
-## Cenas curtas do voo em tela cheia: partida, aerofrenagem, pouso, decolagem e
+## Cenas curtas do voo em tela cheia: aerofrenagem, pouso, decolagem e
 ## perda. As regras já resolveram tudo; aqui só se mostra. Tocar pula a cena.
 
 signal finished
 
-const TIMES := {"partida": 3.6, "aerofreio": 3.4, "pouso": 4.4, "decolagem": 4.0, "perda": 3.4}
+const TIMES := {"aerofreio": 3.4, "pouso": 4.4, "decolagem": 4.0, "perda": 3.4}
 
 var kind := ""
 var clock := 0.0
@@ -315,8 +315,6 @@ func _shake(amount: float) -> Vector3:
 
 func _animate(t: float) -> void:
 	match kind:
-		"partida":
-			_animate_departure(t)
 		"aerofreio":
 			_animate_aerobrake(t)
 		"pouso":
@@ -346,23 +344,6 @@ func _place_back(ratio: float, zoom: float, slide: Vector2) -> void:
 	var q: float = maxf(tall, tall * (size.x / maxf(1.0, size.y)) / ratio)
 	var b: Basis = _cam.basis
 	_back.transform = Transform3D(Basis(b.x * q * ratio, b.y * q, b.z), _cam.position - b.z * far + (b.x * slide.x + b.y * slide.y) * q)
-
-
-func _animate_departure(t: float) -> void:
-	var push: float = _ship.push_dir(_engine)
-	var turn: float = smoothstep(0.2, 1.15, t)
-	_ship.thrusters(1.0 if t > 0.2 and t < 0.6 or t > 0.85 and t < 1.15 else 0.0)
-	var fire: float = smoothstep(1.35, 1.6, t)
-	_ship.burn(_engine, fire)
-	var run: float = maxf(0.0, t - 1.5)
-	var x: float = 0.9 * _size * run * run
-	_ship.rotation = Vector3(0.35 - 0.2 * turn, (0.0 if push > 0.0 else PI) + lerpf(1.5, 0.28, turn), lerpf(-0.35, 0.06, turn))
-	_ship.position = Vector3(x, 0.03 * x, -0.25 * x)
-	var d: float = _reach(_size * 1.3, _ship.height * 2.0, 0.62)
-	_cam.position = Vector3(x * 0.72 - _size * 0.1, _size * 0.16, d) + _shake(0.03 * _size * fire * exp(-run * 1.2))
-	_cam.look_at(Vector3(x * 0.8, 0, 0))
-	_planet_at(Vector3(-46.0, -58.0, -120.0), 62.0, 0.6 + t * 0.02)
-	_place_back(2.0, 1.25, Vector2(-0.02 * t, 0))
 
 
 func _animate_aerobrake(t: float) -> void:

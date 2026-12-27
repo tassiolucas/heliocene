@@ -16,6 +16,8 @@ var selected: String = ""
 var engine: int = -1             # módulo propulsor em uso
 var afterburn := false
 var scene: FlightScene
+var transfer: TransferScene
+var coach: Coach
 var busy := false                # uma cena está passando ou um robô está jogando
 var menu: Menu
 var rede: Rede
@@ -56,6 +58,8 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = Style.theme()
 	_layer.add_child(root)
+	transfer = TransferScene.new()
+	root.add_child(transfer)
 	hud = Hud.new()
 	root.add_child(hud)
 	hud.setup(self)
@@ -72,6 +76,9 @@ func _ready() -> void:
 	rede.saiu.connect(_on_peer_out)
 	rede.mensagem.connect(_on_message)
 	rede.falhou.connect(_on_net_error)
+	coach = Coach.new()
+	root.add_child(coach)
+	coach.setup(self)
 	menu = Menu.new()
 	root.add_child(menu)
 	menu.setup(self)
@@ -200,6 +207,7 @@ func _reset_table() -> void:
 	_pumping = false
 	hud.panel_kind = ""
 	hud.clear_log()
+	coach.reset()
 	hangar.visible = false
 	map_view.paused = false
 	map_view.cinema = false
@@ -239,7 +247,7 @@ func go_to_menu() -> void:
 	busy = false
 	scene.skip_all = true
 	scene.clock = 99.0
-	map_view.skip_voyage()
+	transfer.clock = 999.0
 	leave_room()
 	_open_menu("inicio")
 
@@ -938,7 +946,6 @@ func _animate(who: int, path: Array, events: Array[Dictionary], before: Dictiona
 	var full: bool = mine or scenes == 0
 	var e: int = epoch
 	map_view.cinema = true
-	map_view.rate = 1.0 if mine else [0.9, 1.4, 2.6][int(Partidas.opcoes["ritmo"])]
 	if full:
 		hud.visible = false
 	map_view.set_rivals([])
@@ -953,15 +960,11 @@ func _animate(who: int, path: Array, events: Array[Dictionary], before: Dictiona
 	scene.skip_all = not full
 	if kinds.has("decolagem"):
 		await _scene("decolagem", before, from, "Decolagem: %s" % from["name"])
-	elif kinds.has("queima") and str(from["body"]) != "":
-		await _scene("partida", before, from, "Partida: %s" % from["name"])
 	if e != epoch:
 		return
-	if not full or not scene.skip_all:
-		map_view.sail(path, last, before["engine"])
-		await map_view.arrived
-		if e != epoch:
-			return
+	await _travel(who, path, last, kinds, before, full)
+	if e != epoch:
+		return
 	for leg: Dictionary in path:
 		var n: Dictionary = db.map.nodes[leg["node"]]
 		if str(n["hazard"]) == "aerofreio" and int(leg["edge_in"]) >= 0:
@@ -978,10 +981,37 @@ func _animate(who: int, path: Array, events: Array[Dictionary], before: Dictiona
 	if e != epoch:
 		return
 	map_view.cinema = false
-	map_view.rate = 1.0
 	hud.visible = true
 	if not mine:   # o mapa volta para a minha nave, ou para casa
 		map_view.center_on(ship().node if not ship().modules.is_empty() else db.map.home, 13.0)
+
+
+## A viagem entre os mundos, trecho a trecho: um sobrevoo divide o caminho em dois.
+func _travel(who: int, path: Array, last: String, kinds: Array, before: Dictionary, full: bool) -> void:
+	var stops: Array[String] = [path[0]["node"]]
+	var aero := false
+	for leg: Dictionary in path:
+		var n: Dictionary = db.map.nodes[leg["node"]]
+		if int(leg["edge_in"]) >= 0:
+			aero = aero or str(n["hazard"]) == "aerofreio"
+			if leg["node"] == last:
+				break
+			if str(n["kind"]) == "sobrevoo":
+				stops.append(leg["node"])
+	stops.append(last)
+	var e: int = epoch
+	for i in stops.size() - 1:
+		var trip: Dictionary = Orbit.between(db, stops[i], stops[i + 1])
+		if trip.is_empty():
+			continue
+		map_view.paused = true
+		await transfer.play(db, PackedStringArray(before["ids"]), int(before["tanks"]), before["engine"], trip, {
+			"aero": aero and i == stops.size() - 2, "queima": kinds.has("queima"), "curta": not full,
+			"quem": "" if who == seat() else state.players[who].name, "abaixo": 0.0 if full else 86.0,
+			"ritmo": 1.0 if who == seat() else [0.9, 1.4, 2.6][int(Partidas.opcoes["ritmo"])]})
+		map_view.paused = false
+		if e != epoch or transfer.clock > 900.0:
+			return
 
 
 func _scene(kind: String, before: Dictionary, node: Dictionary, caption: String, powered: bool = true) -> void:
@@ -1001,7 +1031,7 @@ func on_extract() -> void:
 	if engine >= 0 and db.map.is_site(ship().node):
 		var size: int = int(db.map.nodes[ship().node]["site"]["size"])
 		if int(Flight.thrust_report(db, ship(), engine, afterburn)["net"]) <= size:
-			hud.toast("Já está pesada demais para decolar daqui. Antes de partir, toque no destino e solte água.", true)
+			hud.toast("Já está pesada demais para decolar daqui. O cartão da volta mostra quanto soltar.", true)
 
 
 func on_end_year() -> void:
@@ -1023,6 +1053,16 @@ func on_unload() -> void:
 
 func on_lighten(steps: int) -> void:
 	_do(GameRules.check_jettison(db, ship(), steps), func() -> Array[Dictionary]: return GameRules.jettison(db, state, ship(), steps), true)
+
+
+func on_leave(parts: Array) -> void:
+	_do(GameRules.check_leave(ship(), parts[0]), func() -> Array[Dictionary]:
+		var events: Array[Dictionary] = []
+		var order: Array = parts.duplicate()
+		order.sort()
+		for k in range(order.size() - 1, -1, -1):
+			events.append_array(GameRules.leave(db, state, ship(), order[k]))
+		return events)
 
 
 func on_jettison() -> void:
@@ -1062,6 +1102,7 @@ func on_boost(tech_id: String) -> void:
 ## Para capturas: godot --path . -- --fuel=4 --select=marte_orbita --shot=/tmp/a.png
 func _apply_cli() -> void:
 	var shot := ""
+	coach.enabled = OS.get_cmdline_user_args().has("--dicas")
 	if Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--shot=")):
 		Partidas.opcoes["cenas"] = 2
 	for arg in OS.get_cmdline_user_args():
@@ -1073,6 +1114,17 @@ func _apply_cli() -> void:
 				ship().modules.append(ModuleState.new(id))
 			ship().wet_pos = db.strip.dry_pos(Flight.dry_mass(db, ship()))
 			refresh()
+		elif arg.begins_with("--em="):   # --em=espaço,água: põe a nave ali
+			var c: PackedStringArray = arg.trim_prefix("--em=").split(",")
+			ship().node = c[0]
+			ship().wet_pos = db.strip.pos_of_mass(float(Flight.dry_mass(db, ship()) + int(c[1])))
+			refresh()
+			map_view.center_on(c[0], 13.0)
+		elif arg.begins_with("--cartao="):   # pula para um cartão do guia
+			coach.enabled = true
+			coach._look_for_cards()
+			for k in int(arg.trim_prefix("--cartao=")):
+				coach._advance()
 		elif arg.begins_with("--select="):
 			selected = arg.trim_prefix("--select=")
 			refresh()
@@ -1102,12 +1154,16 @@ func _apply_cli() -> void:
 				scene.frozen = true
 				scene._animate(float(c[2]))
 				scene.modulate.a = 1.0)
-		elif arg.begins_with("--voo="):   # --voo=segundos: congela a viagem no mapa
+		elif arg.begins_with("--voo="):   # --voo=segundos,de,para[,aero]: congela a viagem
 			var stop: float = float(arg.trim_prefix("--voo="))
 			hud.visible = false
-			map_view.sail(options[0].path().map(func(l: Flight.Leg) -> Dictionary:
-				return {"node": l.node, "edge_in": l.edge_in, "notes": l.notes.map(func(n: Dictionary) -> String: return str(n["t"]))}), selected, ship().modules[engine].tech_id)
-			get_tree().create_timer(stop).timeout.connect(func() -> void: map_view.set_process(false))
+			map_view.paused = true
+			var ids: PackedStringArray = []
+			for m in ship().modules:
+				ids.append(m.tech_id)
+			var ends: PackedStringArray = arg.trim_prefix("--voo=").split(",")
+			transfer.play(db, ids, 4, ship().modules[engine].tech_id, Orbit.between(db, ends[1], ends[2]), {"aero": ends.size() > 3})
+			transfer.freeze(stop)
 		elif arg.begins_with("--menu="):
 			_open_menu(arg.trim_prefix("--menu="))
 		elif arg.begins_with("--corrida="):   # --corrida=objetivo,anos: robôs jogam até lá

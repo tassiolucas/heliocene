@@ -27,13 +27,23 @@ static func done(db: ContentDB, state: GameState, cond: Dictionary, selected: St
 			return state.year >= int(cond["min"])
 		"ready":
 			return alive and not ship.moved
-		"home":   # de volta à órbita da Terra depois de fazer combustível fora dela
+		"return":   # a volta à Terra já cabe na nave, neste ano ou no próximo
+			return alive and Guide.to(db, ship, db.map.home)["estado"] == "voar"
+		"home":   # de volta à órbita da Terra depois de pousar no mundo da missão
 			return alive and ship.node == db.map.home and state.history.any(
-					func(h: Dictionary) -> bool: return str(h.get("t", "")) == "extrai")
+					func(h: Dictionary) -> bool: return str(h.get("t", "")) == "chegada" and _site_of(db, str(h.get("em", ""))) == str(cond["body"]))
 		"site":
 			return alive and db.map.is_site(ship.node) \
 					and str(db.map.nodes[ship.node]["site"].get("body", "")) == str(cond["body"])
 	return false
+
+
+## Mundo de um sítio, pelo nome que aparece nos acontecimentos.
+static func _site_of(db: ContentDB, title: String) -> String:
+	for id: String in db.map.nodes:
+		if str(db.map.nodes[id]["name"]) == title and db.map.is_site(id):
+			return str(db.map.nodes[id]["site"].get("body", ""))
+	return ""
 
 
 ## Avança state.mission_step enquanto o passo atual estiver cumprido.
