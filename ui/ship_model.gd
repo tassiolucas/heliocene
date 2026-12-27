@@ -225,14 +225,22 @@ func _place(id: String, front: Vector3, flip: bool = false) -> AABB:
 func burn(engine_id: String, power: float, room: float = 999.0) -> void:
 	for id: String in _jets:
 		for m: ShaderMaterial in _jets[id]:
-			m.set_shader_parameter("forca", power if id == engine_id else 0.0)
-			m.set_shader_parameter("corte", room / float(m.get_meta("alcance")))
+			var core: ShaderMaterial = m.get_meta("miolo")
+			for part: ShaderMaterial in [m, core]:
+				part.set_shader_parameter("forca", power if id == engine_id else 0.0)
+				part.set_shader_parameter("corte", room / (float(m.get_meta("alcance")) * float(part.get_meta("fino"))))
 
 
 ## Jatinhos de manobra, usados enquanto a nave gira.
 func thrusters(power: float) -> void:
 	for m in _rcs:
 		m.set_shader_parameter("forca", power)
+		(m.get_meta("miolo") as ShaderMaterial).set_shader_parameter("forca", power)
+
+
+## Cor do jato de um motor, para a luz que ele joga em volta.
+static func jet_color(engine_id: String) -> Color:
+	return NOZZLES[engine_id]["cor"] if NOZZLES.has(engine_id) else Color("ff9a3c")
 
 
 ## +1 se o jato do motor sai pela popa; -1 se sai pela proa (cápsula acoplada pelo nariz).
@@ -259,27 +267,47 @@ func _add_rcs() -> void:
 			_rcs.append(_jet(Vector3(spec[0], 0, 0.85 * side), Vector3(0, 0, side), 0.09, 1.1, Color("dfe9ff")))
 
 
+## Véu largo e miolo quente; devolve o véu, que leva o miolo junto nos parâmetros.
 func _jet(at: Vector3, dir: Vector3, r: float, length_: float, color: Color) -> ShaderMaterial:
-	var cone := CylinderMesh.new()
-	cone.top_radius = r
-	cone.bottom_radius = r * 0.35
-	cone.height = 1.0
-	cone.cap_top = false
-	cone.cap_bottom = false
-	cone.radial_segments = 20
-	cone.rings = 3
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://ui/jato.gdshader")
-	mat.set_shader_parameter("cor", color)
-	mat.set_shader_parameter("forca", 0.0)
-	var inst := MeshInstance3D.new()
-	inst.mesh = cone
-	inst.material_override = mat
-	var y: Vector3 = -dir
-	var x: Vector3 = y.cross(Vector3.UP).normalized()
-	inst.transform = Transform3D(Basis(x, y * length_, x.cross(y)), at + dir * length_ * 0.5)
-	_body.add_child(inst)
-	return mat
+	var tube := CylinderMesh.new()
+	tube.top_radius = 1.0
+	tube.bottom_radius = 1.0
+	tube.height = 1.0
+	tube.cap_top = false
+	tube.cap_bottom = false
+	tube.radial_segments = 24
+	tube.rings = 14
+	var out: ShaderMaterial
+	for k in 2:
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://ui/jato.gdshader")
+		mat.set_shader_parameter("cor", color)
+		mat.set_shader_parameter("forca", 0.0)
+		mat.set_shader_parameter("nucleo", float(k))
+		mat.set_meta("fino", 0.55 if k == 1 else 1.0)
+		var long: float = length_ * (0.55 if k == 1 else 1.0)
+		var inst := MeshInstance3D.new()
+		inst.mesh = tube
+		inst.material_override = mat
+		inst.extra_cull_margin = length_
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var y: Vector3 = -dir
+		var x: Vector3 = y.cross(Vector3.UP).normalized()
+		inst.transform = Transform3D(Basis(x * r, y * long, x.cross(y) * r), at + dir * long * 0.5)
+		_body.add_child(inst)
+		if k == 0:
+			out = mat
+		else:
+			out.set_meta("miolo", mat)
+	return out
+
+
+## 1 = vácuo (jato aberto em leque), 0 = dentro do ar.
+func set_vacuum(v: float) -> void:
+	for id: String in _jets:
+		for m: ShaderMaterial in _jets[id]:
+			m.set_shader_parameter("vacuo", v)
+			(m.get_meta("miolo") as ShaderMaterial).set_shader_parameter("vacuo", v)
 
 
 ## Desmonta a nave em pedaços que se afastam (0 = inteira).

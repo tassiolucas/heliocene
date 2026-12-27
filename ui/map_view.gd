@@ -129,6 +129,16 @@ func _process(delta: float) -> void:
 	_tune(delta)
 
 
+## Nome de um mundo, grande ou pequeno.
+func world_name(id: String) -> String:
+	if _bodies.has(id) and str(_bodies[id]["name"]) != "":
+		return _bodies[id]["name"]
+	for n: Dictionary in db.map.nodes.values():
+		if n["body"] == id and str(n["kind"]) == "sitio":
+			return n["name"]
+	return id.capitalize()
+
+
 func body_name(id: String) -> String:
 	return str(_bodies[id]["name"]).capitalize() if _bodies.has(id) else ""
 
@@ -258,6 +268,7 @@ func use_quality(mode: int) -> void:
 
 func _set_quality(level: int) -> void:
 	quality = level
+	Cine.quality = level
 	var view: Viewport = get_viewport()
 	view.msaa_3d = QUALITY[level][0]
 	view.scaling_3d_scale = QUALITY[level][1] * base_scale

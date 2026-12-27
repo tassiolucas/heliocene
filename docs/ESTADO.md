@@ -93,6 +93,15 @@ Atualizado em 25/12/2026.
 - Antes de pousar, o painel do destino diz se dá para voltar de lá.
 - `ui/coach.gd`: cartões e seta. Os textos ficam no pacote (`intro` nos passos, `tips` nas partidas comuns). Dá para desligar nas opções.
 
+## Feito (v0.10, 26/12): cenas novas e pilotagem
+
+- `ui/cine.gd` é a base das cenas; `ui/space_scene.gd` faz partida, chegada, aerofrenagem e perda; `ui/ground_scene.gd`, pouso e decolagem.
+- Perto dos mundos a escala é realista: o raio do mundo é 100 vezes o tamanho da nave ou mais. Asteroides pequenos ficam pequenos, como num encontro de verdade.
+- Pouso em terreno 3D (`assets/solo`), com pernas, sombra, poeira e paraquedas preso ao nariz.
+- Jato novo: estreito no ar, aberto em leque no vácuo.
+- `ui/pilot.gd`: acertar a hora da queima ou segurar o motor no pouso rende estrelas, contadas em `PlayerState.stars`. Só enfeita: os dados já foram rolados. Quem não toca fica no piloto automático.
+- Na viagem a nave ficou pequena e o tempo, mais lento; o botão Acelerar substitui o toque.
+
 ## Limites conhecidos
 
 - Ângulos dos mundos são de composição, não de uma data real; asteroides do cinturão ficam um pouco afastados do seu raio para dar leitura.

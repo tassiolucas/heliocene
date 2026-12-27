@@ -16,7 +16,7 @@ const COL_B := Color("ffb27a")
 
 var clock := 0.0
 var rate := 1.0
-var fast := false                # toque acelera o tempo
+var fast := false                # tempo acelerado
 var stopped := false             # capturas de tela
 var low_text := 0.0              # espaço ocupado pela doca, embaixo
 
@@ -55,6 +55,7 @@ var _title: Label
 var _stats: Label
 var _phase: Label
 var _bar: MarginContainer
+var _speed: Button
 var _font: Font
 
 
@@ -100,6 +101,11 @@ func _ready() -> void:
 	v.add_child(_phase)
 	_stats = Style.para("", 14, Style.DIM, 600)
 	v.add_child(_stats)
+	_speed = Style.button("Acelerar", "", func() -> void:
+		fast = not fast
+		_speed.text = "Normal" if fast else "Acelerar")
+	_speed.size_flags_vertical = Control.SIZE_SHRINK_END
+	h.add_child(_speed)
 	var skip: Button = Style.button("Pular", "ano", func() -> void: clock = 999.0)
 	skip.size_flags_vertical = Control.SIZE_SHRINK_END
 	h.add_child(skip)
@@ -164,6 +170,7 @@ func play(db: ContentDB, ids: PackedStringArray, tanks: int, engine_id: String, 
 	rate = float(opts.get("ritmo", 1.0))
 	low_text = float(opts.get("abaixo", 0.0))
 	fast = false
+	_speed.text = "Acelerar"
 	_ship.build(db, ids, tanks)
 	_ship.thrusters(0.0)
 	_prepare(str(opts.get("quem", "")), bool(opts.get("curta", false)))
@@ -220,11 +227,11 @@ func _prepare(who: String, short: bool) -> void:
 	_start = deg_to_rad(-150.0 if size.x > size.y else -115.0)
 	var orbits: float = 0.0 if short else 1.0
 	_d = PackedFloat32Array([
-		0.0 if a["tipo"] == "ponto" else 2.0 * orbits,
-		1.7 if a["tipo"] == "mundo" else 0.0,
-		5.6 if not short else 3.4,
-		1.7 if b["tipo"] == "mundo" else 0.0,
-		0.0 if b["tipo"] == "ponto" else (2.1 if not _aero else 0.7) * orbits])
+		0.0 if a["tipo"] == "ponto" else 1.0 * orbits,
+		2.6 if a["tipo"] == "mundo" else 0.0,
+		10.5 if not short else 4.2,
+		2.8 if b["tipo"] == "mundo" else 0.0,
+		0.0 if b["tipo"] == "ponto" else 0.4 * orbits])
 
 	for m: Node3D in _models.values():
 		m.queue_free()
@@ -463,14 +470,8 @@ func total() -> float:
 
 # ------------------------------------------------------------------ mostrar
 func _fit() -> void:
-	var sharp: float = minf(1.5, get_viewport().get_screen_transform().get_scale().x)
+	var sharp: float = minf([1.5, 1.2, 0.9][Cine.quality], get_viewport().get_screen_transform().get_scale().x)
 	_view.size = Vector2i((size * sharp).max(Vector2(16, 16)))
-
-
-func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and (e as InputEventMouseButton).pressed and clock > 0.2:
-		fast = not fast
-		accept_event()
 
 
 func _process(delta: float) -> void:
@@ -572,7 +573,7 @@ func _show(t: float, delta: float) -> void:
 
 	var depth: float = maxf(1.0, (_cam.position - at).dot(_cam.basis.z))
 	var px: float = depth * 2.0 * tan(deg_to_rad(_cam.fov * 0.5)) / maxf(1.0, size.y)
-	var long: float = clampf(size.y * 0.15, 62.0, 120.0) * lerpf(1.25, 0.8, out * (1.0 - back))
+	var long: float = clampf(size.y * 0.058, 30.0, 52.0)
 	var x: Vector3 = _heading * _ship.push_dir(_engine)
 	var y: Vector3 = Vector3.UP
 	var z: Vector3 = x.cross(y).normalized()
@@ -583,7 +584,7 @@ func _show(t: float, delta: float) -> void:
 
 
 func _near(e: Dictionary) -> float:
-	return float(e["park"]) * 5.4 + 1.5 if e["tipo"] != "ponto" else 16.0
+	return float(e["park"]) * 4.6 + 1.0 if e["tipo"] != "ponto" else 16.0
 
 
 ## Uma frase por fase e os números da órbita de verdade.
@@ -607,7 +608,7 @@ func _tell(t: float, sim: float) -> void:
 	var where: String = "%d milhões de km do Sol" % roundi(real.x / 1e6) if _trip["centro"] == "sol" else "%d mil km do centro %s" % [maxi(1, roundi(real.x / 1000.0)), _of(_trip["centro"])]
 	var days: float = _trip["dias"]
 	var clock_text: String = "" if days < 1.0 or days > 366.0 else "Dia %d de %d  ·  " % [roundi(days * clampf(sim / _half, 0.0, 1.0)), roundi(days)]
-	_stats.text = "%s%s km/s  ·  %s%s" % [clock_text, ("%.1f" % v).replace(".", ","), where, "  ·  tempo acelerado" if fast else "  ·  toque para acelerar"]
+	_stats.text = "%s%s km/s  ·  %s%s" % [clock_text, ("%.1f" % v).replace(".", ","), where, "  ·  tempo acelerado" if fast else ""]
 
 
 func _spot(p: Vector3) -> Variant:

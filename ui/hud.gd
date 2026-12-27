@@ -364,6 +364,8 @@ func _fill_score() -> void:
 		var h: HBoxContainer = Style.row(8)
 		v.add_child(h)
 		h.add_child(Style.para(p.name + (" · joga agora" if i == game.state.current and not game.state.over else ""), 17, Menu.CORES[i], 750))
+		if p.stars_max > 0:
+			h.add_child(Style.stat("estrela", str(p.stars), Style.GOLD, 15))
 		h.add_child(Style.stat("agua", str(p.water), Style.WATER, 15))
 		for t: Dictionary in goals:
 			var id: String = t["id"]
@@ -783,7 +785,7 @@ func _tell_mission() -> void:
 		_set_mission_button("Recomeçar", "recomecar")
 	elif at >= list.size():
 		_mission_title.text = "Ida e volta em %s, com %d de água" % [Texts.plural(game.state.year, "ano", "anos"), game.player().water]
-		_mission_text.text = str(m.get("win", ""))
+		_mission_text.text = str(m.get("win", "")) + ("" if game.player().stars_max == 0 else " Pilotagem: %d de %d estrelas." % [game.player().stars, game.player().stars_max])
 		_set_mission_button("Menu", "menu")
 	elif game.ship().modules.is_empty():
 		_mission_title.text = "Monte a nave"

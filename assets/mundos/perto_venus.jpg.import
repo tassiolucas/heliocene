@@ -2,29 +2,29 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dc150g5sjtykx"
-path="res://.godot/imported/cena_polo.jpg-13c7bbc654051397fe6306eb284932f8.ctex"
+uid="uid://bn4j5e0jbdg7p"
+path="res://.godot/imported/perto_venus.jpg-8b5f18662ac71632ea471061aaed6b62.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/cenas/cena_polo.jpg"
-dest_files=["res://.godot/imported/cena_polo.jpg-13c7bbc654051397fe6306eb284932f8.ctex"]
+source_file="res://assets/mundos/perto_venus.jpg"
+dest_files=["res://.godot/imported/perto_venus.jpg-8b5f18662ac71632ea471061aaed6b62.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.86
+compress/lossy_quality=0.72
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

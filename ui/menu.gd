@@ -501,6 +501,11 @@ func _page_options() -> void:
 	_option("ROBÔS", "ritmo", ["Com calma", "Normal", "Rápidos"])
 	_option("TAMANHO DA INTERFACE", "texto", ["Menor", "Padrão", "Maior"])
 	_option("QUALIDADE DA IMAGEM", "qualidade", ["Automática", "Alta", "Leve"])
+	_title("PILOTAGEM")
+	_choices(["Manual", "Automática"], 0 if Partidas.opcoes["pilotar"] else 1, func(i: int) -> void:
+		Partidas.opcoes["pilotar"] = i == 0
+		Partidas.gravar_opcoes()
+		show_page(page))
 	_title("DICAS NA TELA")
 	_choices(["Ligadas", "Desligadas"], 0 if Partidas.opcoes["dicas"] else 1, func(i: int) -> void:
 		Partidas.opcoes["dicas"] = i == 0
@@ -551,7 +556,7 @@ func _page_results() -> void:
 	for i in Race.ranking(st):
 		var p: PlayerState = st.players[i]
 		var info: String = "completou no ano %d" % p.finished if p.finished > 0 else Texts.plural(p.delivered.size(), "amostra entregue", "amostras entregues")
-		_box.add_child(_big("%dº  %s" % [pos, p.name], "%s · %d de água%s" % [info, p.water, " · perdeu %s" % Texts.plural(p.losses, "nave", "naves") if p.losses > 0 else ""], "certo" if won.has(i) else "foguete", Callable(), CORES[i]))
+		_box.add_child(_big("%dº  %s" % [pos, p.name], "%s · %d de água%s" % [info, p.water, (" · %d estrelas" % p.stars if p.stars_max > 0 else "") + " · perdeu %s" % Texts.plural(p.losses, "nave", "naves") if p.losses > 0 else ""], "certo" if won.has(i) else "foguete", Callable(), CORES[i]))
 		pos += 1
 	if not game.rede.ativa:
 		_box.add_child(Style.button("Jogar de novo", "recomecar", game.rematch, "Forte"))

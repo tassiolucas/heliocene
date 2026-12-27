@@ -29,8 +29,9 @@ func _init() -> void:
 	var idle := 0
 	for frame in 6000:
 		await process_frame
-		if game.scene.visible:
-			game.scene.clock = 99.0
+		for c: Cine in [game.space, game.ground]:
+			if c.visible:
+				c.clock = 999.0
 		if game.transfer.visible and game.transfer.clock < 900.0:
 			trips += 1
 			game.transfer.clock = 999.0

@@ -31,6 +31,8 @@ jobs:
         run: $RUNNER_TEMP/godot --headless --path . -s tests/run_tests.gd
       - name: Auditoria com partidas aleatórias
         run: $RUNNER_TEMP/godot --headless --path . -s tests/auditoria.gd
+      - name: Cenas de voo em todos os mundos
+        run: $RUNNER_TEMP/godot --headless --path . -s tests/cenas.gd
       - name: Missão guiada seguindo a seta
         run: $RUNNER_TEMP/godot --headless --path . -s tests/guia.gd
       - name: Partidas completas entre robôs

@@ -45,6 +45,7 @@ const ICONS := {
 	"mais": "<path d='M12 5v14M5 12h14'/>",
 	"voltar": "<path d='M15 5l-7 7 7 7'/>",
 	"trofeu": "<path d='M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 20h8'/>",
+	"estrela": "<path d='M12 3l2.700 5.800 6.300.800-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.800z'/>",
 	"certo": "<path d='M4 13l5 5L20 6'/>",
 	"aviso": "<path d='M12 3l10 18H2zM12 10v5M12 17.500v.500'/>",
 	"info": "<circle cx='12' cy='12' r='9'/><path d='M12 11v6M12 7v.500'/>",
