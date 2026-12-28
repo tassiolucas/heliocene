@@ -108,6 +108,10 @@ func _ready() -> void:
 			menu.show_page("entrar")
 	else:
 		_apply_cli()
+	if OS.has_feature("web"):   # a tela de abertura da página espera o primeiro quadro
+		for i in 3:
+			await get_tree().process_frame
+		JavaScriptBridge.eval("window.jogoPronto && window.jogoPronto()", true)
 
 
 # ------------------------------------------------------------------ tamanho da tela

@@ -111,6 +111,11 @@ Atualizado em 28/12/2026.
 - Cenas novas em `ui/ground_scene.gd`: `extrair` (sonda com mangueira, ou o robô se estiver a bordo) e `lancar` (foguete da Terra).
 - No hangar, a peça nova chega e se encaixa. Na partida os painéis se abrem; no ar e no solo, ficam fechados.
 
+## Feito (v0.11.1, 28/12): tela de abertura
+
+- `tools/pagina.html` substitui a página padrão do Godot: o carregamento é a viagem da Terra a Marte pela elipse de transferência, com dicas e aviso de erro em português.
+- O jogo avisa a página (`window.jogoPronto`) quando o primeiro quadro está na tela. Imagens e fonte: `tools/abertura.py`.
+
 ## Limites conhecidos
 
 - Ângulos dos mundos são de composição, não de uma data real; asteroides do cinturão ficam um pouco afastados do seu raio para dar leitura.
