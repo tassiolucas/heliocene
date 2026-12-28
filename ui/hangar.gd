@@ -23,6 +23,8 @@ var _right: VBoxContainer
 var _spin := 0.35
 var _held := false
 var _flipped: Dictionary = {}
+var _docking := ""              # peça que está chegando
+var _dock_time := 0.0
 var _count := -1
 
 
@@ -125,7 +127,23 @@ func _fit_view() -> void:
 	_ship.frame(_cam, maxf(0.5, _frame.size.x / maxf(1.0, _frame.size.y)))
 
 
+## A peça nova chega devagar, com os jatinhos acesos, e trava com um tranco.
+func _dock(delta: float) -> void:
+	var node: Node3D = _ship.piece(_docking)
+	_dock_time += delta
+	var k: float = clampf(_dock_time / 1.5, 0.0, 1.0)
+	if node != null:
+		_ship.dock(node, k)
+	_ship.thrusters(1.0 if k > 0.55 and k < 0.9 else 0.0)
+	if k >= 1.0:
+		_docking = ""
+		_ship.scale = Vector3.ONE * 0.965
+		create_tween().set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT).tween_property(_ship, "scale", Vector3.ONE, 0.7)
+
+
 func _process(delta: float) -> void:
+	if _docking != "":
+		_dock(delta)
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if visible else SubViewport.UPDATE_DISABLED
 	if visible and not _held:
 		_spin = lerpf(_spin, 0.35 * signf(_spin), 1.0 - exp(-delta * 2.0))
@@ -152,8 +170,13 @@ func refresh() -> void:
 	_ship.visible = not ship.modules.is_empty()
 	_fit_view()
 	if _count >= 0 and _count != ship.modules.size():
-		_ship.scale = Vector3.ONE * 0.86
-		create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(_ship, "scale", Vector3.ONE, 0.4)
+		if ship.modules.size() > _count and visible:
+			_docking = ship.modules[ship.modules.size() - 1].tech_id
+			_dock_time = 0.0
+		else:
+			_docking = ""
+			_ship.scale = Vector3.ONE * 0.9
+			create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).tween_property(_ship, "scale", Vector3.ONE, 0.4)
 	_count = ship.modules.size()
 	_show_status(ship)
 

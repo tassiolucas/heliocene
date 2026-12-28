@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado em 25/12/2026.
+Atualizado em 28/12/2026.
 
 ## Decisões em vigor
 
@@ -36,7 +36,7 @@ Atualizado em 25/12/2026.
 
 ## Feito (v0.4, 25/12)
 
-- Dez peças de nave em 3D geradas com modelos abertos (FLUX.2 klein e TRELLIS), a partir de formas nossas do Blender. Caminho em `tools/gera3d/`.
+- Dez peças de nave em 3D geradas com modelos abertos (FLUX.2 klein e TRELLIS), trocadas na v0.11 por peças feitas só no Blender.
 - `ui/ship_model.gd` monta a nave a partir dos módulos e da água: tripulação, carga sobre treliça, tanques, geradores e propulsores.
 - Hangar com a nave girando, resumo de empuxo por motor e imagem em cada cartão.
 - No mapa, a nave aparece num balão próprio, que procura o lugar mais livre.
@@ -101,6 +101,15 @@ Atualizado em 25/12/2026.
 - Jato novo: estreito no ar, aberto em leque no vácuo.
 - `ui/pilot.gd`: acertar a hora da queima ou segurar o motor no pouso rende estrelas, contadas em `PlayerState.stars`. Só enfeita: os dados já foram rolados. Quem não toca fica no piloto automático.
 - Na viagem a nave ficou pequena e o tempo, mais lento; o botão Acelerar substitui o toque.
+
+## Feito (v0.11, 28/12): animação com o Blender
+
+- Saiu a pilotagem com estrelas (`ui/pilot.gd`), a pedido: a atenção vai para as cenas do próprio jogo.
+- `tools/oficina.py` modela todas as peças no Blender, com partes móveis: painéis e radiadores que dobram, velas, rodas, braços e tambores do robô.
+- `tools/paraquedas.py` simula o tecido; o jogo toca a abertura e o murchar como formas de mistura.
+- `tools/gas/` simula fumaça, poeira e fogo em C e grava folhas de 64 quadros.
+- Cenas novas em `ui/ground_scene.gd`: `extrair` (sonda com mangueira, ou o robô se estiver a bordo) e `lancar` (foguete da Terra).
+- No hangar, a peça nova chega e se encaixa. Na partida os painéis se abrem; no ar e no solo, ficam fechados.
 
 ## Limites conhecidos
 

@@ -7,7 +7,8 @@ const KIT := "res://assets/nave/kit/%s.glb"
 const MAX_TANKS := 6
 const TRUSS := "trelica"
 const TANK := "tanque"
-const ON_AXIS := ["capsula_criogenica", "tanque", "trelica"]
+## Peças de carga, que se centram pela caixa; as outras já têm o eixo no zero.
+const CARGO := ["refinaria_isru", "robo_minerador"]
 ## Ângulos dos tanques em volta da nave (90 é para cima, onde fica a antena).
 const TANK_SLOTS := [[], [270.0], [0.0, 180.0], [0.0, 180.0, 270.0], [0.0, 180.0, 240.0, 300.0],
 	[30.0, 150.0, 210.0, 270.0, 330.0], [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]]
@@ -15,9 +16,9 @@ const TANK_SLOTS := [[], [270.0], [0.0, 180.0], [0.0, 180.0, 270.0], [0.0, 180.0
 ## Bocais de cada motor: raio, cor do jato e posições fora do eixo.
 const NOZZLES := {
 	"capsula_criogenica": {"r": 0.58, "cor": Color("ff9a3c"), "at": [Vector2.ZERO], "len": 8.0},
-	"motor_nuclear_termico": {"r": 0.72, "cor": Color("8fd0ff"), "at": [Vector2.ZERO], "len": 8.0},
+	"motor_nuclear_termico": {"r": 0.70, "cor": Color("8fd0ff"), "at": [Vector2.ZERO], "len": 8.0},
 	"propulsor_hall": {"r": 0.3, "cor": Color("9a7bff"), "at": [Vector2(0.42, 0.42), Vector2(-0.42, 0.42), Vector2(0.42, -0.42), Vector2(-0.42, -0.42)], "len": 9.0},
-	"motor_ionico": {"r": 0.7, "cor": Color("5fe3ff"), "at": [Vector2.ZERO], "len": 5.0},
+	"motor_ionico": {"r": 0.72, "cor": Color("5fe3ff"), "at": [Vector2.ZERO], "len": 5.0},
 }
 
 static var _boxes: Dictionary = {}
@@ -32,6 +33,8 @@ var length := 1.0                 # da proa à popa
 
 var _jets: Dictionary = {}        # motor -> materiais do jato
 var _rcs: Array[ShaderMaterial] = []
+var _folds: Array[Node3D] = []    # painéis, radiadores e velas
+var _open := 1.0
 
 var _key := "?"
 var _body: Node3D
@@ -103,6 +106,8 @@ func build(db: ContentDB, tech_ids: PackedStringArray, tanks: int) -> void:
 	_box = AABB()
 	_jets.clear()
 	_rcs.clear()
+	_folds.clear()
+	_open = 1.0
 	var by_type := {"tripulacao": [], "carga": [], "gerador": [], "propulsor": [], "vela": []}
 	for id in tech_ids:
 		var kind: String = str(db.tech(id).get("type", "carga"))
@@ -205,14 +210,13 @@ func _engines(ids: Array) -> void:
 
 
 ## Põe a peça com a face da frente em `front` e devolve a caixa dela.
-## Peças torneadas já têm o eixo no zero; as outras se centram pela caixa.
 func _place(id: String, front: Vector3, flip: bool = false) -> AABB:
 	var b: AABB = _bounds(id)
 	var node: Node3D = _spawn(id)
 	if flip:
 		node.rotation.y = PI
 		b = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * b
-	var mid := Vector3(b.end.x, 0, 0) if ON_AXIS.has(id) else Vector3(b.end.x, b.get_center().y, b.get_center().z)
+	var mid := Vector3(b.end.x, 0, 0) if not CARGO.has(id) else Vector3(b.end.x, b.get_center().y, b.get_center().z)
 	node.position = front - mid
 	_grow(AABB(b.position + node.position, b.size))
 	if NOZZLES.has(id):
@@ -267,8 +271,12 @@ func _add_rcs() -> void:
 			_rcs.append(_jet(Vector3(spec[0], 0, 0.85 * side), Vector3(0, 0, side), 0.09, 1.1, Color("dfe9ff")))
 
 
-## Véu largo e miolo quente; devolve o véu, que leva o miolo junto nos parâmetros.
 func _jet(at: Vector3, dir: Vector3, r: float, length_: float, color: Color) -> ShaderMaterial:
+	return jet(_body, at, dir, r, length_, color)
+
+
+## Véu largo e miolo quente; devolve o véu, que leva o miolo junto nos parâmetros.
+static func jet(parent: Node3D, at: Vector3, dir: Vector3, r: float, length_: float, color: Color) -> ShaderMaterial:
 	var tube := CylinderMesh.new()
 	tube.top_radius = 1.0
 	tube.bottom_radius = 1.0
@@ -294,7 +302,7 @@ func _jet(at: Vector3, dir: Vector3, r: float, length_: float, color: Color) -> 
 		var y: Vector3 = -dir
 		var x: Vector3 = y.cross(Vector3.UP).normalized()
 		inst.transform = Transform3D(Basis(x * r, y * long, x.cross(y) * r), at + dir * long * 0.5)
-		_body.add_child(inst)
+		parent.add_child(inst)
 		if k == 0:
 			out = mat
 		else:
@@ -327,8 +335,60 @@ func _spawn(id: String) -> Node3D:
 	if not ResourceLoader.exists(path):
 		path = KIT % TRUSS
 	var node: Node3D = (load(path) as PackedScene).instantiate()
+	node.set_meta("peca", id)
 	_body.add_child(node)
+	for part in node.find_children("*", "Node3D", true, false):
+		var n: String = part.name
+		if n.begins_with("asa_") or n.begins_with("rad_") or n.begins_with("vela_"):
+			_folds.append(part)
 	return node
+
+
+# ------------------------------------------------------------------ partes móveis
+## Abre painéis, radiadores e velas: 0 = dobrados, 1 = abertos.
+func deploy(k: float) -> void:
+	if is_equal_approx(k, _open):
+		return
+	_open = k
+	for part in _folds:
+		var n: String = part.name
+		if n.begins_with("vela_"):   # a película sai do miolo em leque
+			part.scale = Vector3(1, maxf(0.03, k), maxf(0.03, k))
+			continue
+		var i: int = int(n.right(1))
+		var side: float = 1.0 if n.contains("_d") else -1.0
+		# O primeiro painel levanta; os outros dobram em sanfona sobre ele.
+		var shut: float = 88.0 if i == 0 else (-177.0 if i % 2 == 1 else 177.0)
+		part.rotation.x = deg_to_rad(shut) * side * (1.0 - k)
+
+
+func has_folds() -> bool:
+	return not _folds.is_empty()
+
+
+## A última peça deste tipo na nave, ou null.
+func piece(id: String) -> Node3D:
+	var found: Node3D = null
+	for c in _body.get_children():
+		if str(c.get_meta("peca", "")) == id:
+			found = c
+	return found
+
+
+## Uma peça chega voando devagar e trava no lugar (0 = longe, 1 = presa).
+func dock(node: Node3D, k: float) -> void:
+	if not node.has_meta("lugar"):
+		node.set_meta("lugar", node.transform)
+	var home: Transform3D = node.get_meta("lugar")
+	var out := Vector3(-1, 0.12, 0) if home.origin.x < _box.get_center().x else Vector3(1, 0.12, 0)
+	if CARGO.has(str(node.get_meta("peca"))) or str(node.get_meta("peca")) == "vela_fotonica":
+		out = Vector3(0.15, 1, 0.25)
+	else:   # quem fica no meio entra de lado, sem atravessar as vizinhas
+		for other in node.get_parent().get_children():
+			if other != node and other.has_meta("peca") and signf(other.position.x - home.origin.x) == signf(out.x) and absf(other.position.x - home.origin.x) > 0.2:
+				out = Vector3(0, 0.25, 1)
+	var far: float = pow(1.0 - k, 2.2)
+	node.transform = Transform3D(Basis(Vector3.RIGHT, far * 0.9) * home.basis, home.origin + out.normalized() * far * (length * 0.55 + 3.0))
 
 
 static func _bounds(id: String) -> AABB:
@@ -340,7 +400,12 @@ static func _bounds(id: String) -> AABB:
 	var root: Node3D = (load(path) as PackedScene).instantiate()
 	var box := AABB()
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		var b: AABB = m.transform * m.get_aabb()
+		var place: Transform3D = m.transform
+		var up: Node = m.get_parent()
+		while up is Node3D:   # peças articuladas ficam umas dentro das outras
+			place = (up as Node3D).transform * place
+			up = up.get_parent()
+		var b: AABB = place * m.get_aabb()
 		box = b if box.size == Vector3.ZERO else box.merge(b)
 	root.free()
 	_boxes[id] = box

@@ -11,8 +11,6 @@ var aboard: Array[String] = []     # amostras na nave
 var delivered: Array[String] = []  # amostras entregues
 var finished: int = 0              # ano em que completou a corrida
 var losses: int = 0
-var stars: int = 0                 # pilotagem: estrelas ganhas nas manobras
-var stars_max: int = 0
 var operation_done: bool = false   # uma operação por ano
 
 
@@ -37,7 +35,7 @@ func to_dict() -> Dictionary:
 		st.append(s.to_dict())
 	return {"name": name, "water": water, "hand": hand.duplicate(), "stacks": st,
 		"operation_done": operation_done, "kind": kind, "level": level, "aboard": aboard.duplicate(),
-		"delivered": delivered.duplicate(), "finished": finished, "losses": losses, "stars": stars, "stars_max": stars_max}
+		"delivered": delivered.duplicate(), "finished": finished, "losses": losses}
 
 
 static func from_dict(d: Dictionary) -> PlayerState:
@@ -56,7 +54,5 @@ static func from_dict(d: Dictionary) -> PlayerState:
 		p.delivered.append(str(t))
 	p.finished = int(d.get("finished", 0))
 	p.losses = int(d.get("losses", 0))
-	p.stars = int(d.get("stars", 0))
-	p.stars_max = int(d.get("stars_max", 0))
 	p.operation_done = bool(d.get("operation_done", false))
 	return p

@@ -1,6 +1,6 @@
 class_name Cine extends Control
-## Base das cenas de voo em tela cheia: palco 3D próprio, nave, câmera, legenda,
-## instrumentos de pilotagem e o relógio que pode acelerar ou pular.
+## Base das cenas de voo em tela cheia: palco 3D próprio, nave, câmera, legenda
+## e o relógio que pode acelerar ou pular.
 
 signal finished
 
@@ -9,7 +9,6 @@ var clock := 0.0
 var fast := false
 var frozen := false              # capturas de tela
 var skip_all := false
-var stars := -1                  # pilotagem desta cena; -1 = automática
 
 static var quality := 0          # 0 melhor … 2 leve, igual ao mapa
 
@@ -24,7 +23,7 @@ var _env: Environment
 var _sun: DirectionalLight3D
 var _caption: Label
 var _speed_button: Button
-var _pilot: Pilot
+var _gain: Label                 # número grande no alto, como "+8 de água"
 var _engine := ""
 var _size := 6.0                 # comprimento da nave
 
@@ -63,8 +62,14 @@ func _ready() -> void:
 	_ship = ShipModel.new()
 	_world.add_child(_ship)
 	_build()
-	_pilot = Pilot.new()
-	add_child(_pilot)
+	_gain = Style.label("", 34, Style.WATER, 800)
+	_gain.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	_gain.add_theme_constant_override("outline_size", 10)
+	_gain.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_gain.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_gain.offset_top = 26
+	_gain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_gain)
 	var bar := MarginContainer.new()
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -111,9 +116,8 @@ func total() -> float:
 
 
 # ------------------------------------------------------------------ tocar
-## ids e tanks: como a nave estava; place: {"body", "node"}; opts: "manual" liga os instrumentos.
+## ids e tanks: como a nave estava; place: {"body", "node"}.
 func play(p_kind: String, db: ContentDB, ids: PackedStringArray, tanks: int, engine_id: String, place: Dictionary, caption: String, opts: Dictionary = {}) -> void:
-	stars = -1
 	if skip_all:
 		return
 	kind = p_kind
@@ -127,7 +131,8 @@ func play(p_kind: String, db: ContentDB, ids: PackedStringArray, tanks: int, eng
 	_ship.thrusters(0.0)
 	_ship.scatter(0.0)
 	_set_fast(false)
-	_pilot.clear()
+	_ship.deploy(1.0)
+	_gain.text = ""
 	place = place.duplicate()
 	place["db"] = db
 	place.merge(opts)
@@ -139,7 +144,6 @@ func play(p_kind: String, db: ContentDB, ids: PackedStringArray, tanks: int, eng
 	modulate.a = 0.0
 	_step(0.0, 0.0)
 	await finished
-	stars = _pilot.stars
 	visible = false
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_rest()
@@ -224,7 +228,7 @@ static func _puff() -> GradientTexture2D:
 	return t
 
 
-func _particles(amount: int, life: float, size_: float) -> CPUParticles3D:
+func _particles(amount: int, life: float, size_: float, sheet: String = "") -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.amount = amount
 	p.lifetime = life
@@ -235,7 +239,16 @@ func _particles(amount: int, life: float, size_: float) -> CPUParticles3D:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = _puff()
+	m.albedo_texture = load("res://assets/efeitos/%s.png" % sheet) if sheet != "" else _puff()
+	if sheet != "":   # folha de 8 x 8 quadros, um por instante da vida da partícula
+		m.particles_anim_h_frames = 8
+		m.particles_anim_v_frames = 8
+		m.particles_anim_loop = false
+		m.billboard_keep_scale = true
+		p.anim_speed_min = 1.0
+		p.anim_speed_max = 1.0
+		p.angle_min = -180.0
+		p.angle_max = 180.0
 	q.material = m
 	p.mesh = q
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

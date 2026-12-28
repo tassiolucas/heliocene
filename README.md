@@ -14,7 +14,7 @@
 
 </div>
 
-Esta é a versão 0.5: a Corrida a Marte guiada, o hangar onde a nave 3D muda com cada peça montada e as regras de voo sobre um mapa 3D do Sistema Solar, com o Sol no centro. Funciona no computador e no celular, em pé ou deitado: um dedo move o mapa, dois dedos aproximam e giram.
+Esta é a versão 0.11: a Corrida a Marte guiada, o hangar onde a nave 3D muda com cada peça montada e as regras de voo sobre um mapa 3D do Sistema Solar, com o Sol no centro. Funciona no computador e no celular, em pé ou deitado: um dedo move o mapa, dois dedos aproximam e giram.
 
 ![Protótipo de voo](docs/captura.png)
 
@@ -31,7 +31,8 @@ Esta é a versão 0.5: a Corrida a Marte guiada, o hangar onde a nave 3D muda co
 
 - Corrida de 1 a 4 jogadores: seis destinos, robôs em três níveis, amigos no mesmo aparelho ou em aparelhos diferentes com um código de sala.
 - Viagem orbital animada: órbita de espera, queima, elipse de transferência com os mundos em movimento e captura, com velocidade e distância de verdade.
-- Partida, chegada e pouso em 3D, com os mundos em escala perto da nave. Dá para pilotar as manobras e ganhar estrelas; a sorte da viagem não muda.
+- Partida, chegada e pouso em 3D, com os mundos em escala perto da nave. Painéis que se abrem, pernas com amortecedor, paraquedas e fumaça simulados.
+- Extração de água, lançamento da Terra e encaixe de peças no hangar, também animados.
 - Guia na tela: cartões que explicam e uma seta que mostra onde tocar; um cartão calcula o que falta para voltar à Terra.
 - Partidas salvas sozinhas no aparelho, com "Continuar" no menu; opções de cenas, ritmo, tamanho e qualidade.
 

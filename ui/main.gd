@@ -982,7 +982,7 @@ func _animate(who: int, path: Array, events: Array[Dictionary], before: Dictiona
 	if kinds.has("nave_perdida"):
 		await _scene("perda", before, to, "Nave perdida")
 	elif kinds.has("pouso") or kinds.has("pouso_aerofreio"):
-		await _scene("pouso", before, to, "Pouso: %s" % to["name"], {"motor": kinds.has("pouso"), "manual": mine})
+		await _scene("pouso", before, to, "Pouso: %s" % to["name"], {"motor": kinds.has("pouso")})
 	if e != epoch:
 		return
 	map_view.cinema = false
@@ -1012,9 +1012,8 @@ func _travel(who: int, path: Array, last: String, kinds: Array, before: Dictiona
 		var a: Dictionary = trip["a"]
 		var b: Dictionary = trip["b"]
 		var burning: bool = kinds.has("queima")
-		var mine: bool = who == seat() and not kinds.has("nave_perdida")
 		if full and a["id"] != "" and burning:
-			await _scene("partida", before, {"id": stops[i], "body": a["id"]}, "Partida: %s" % map_view.world_name(a["id"]), {"manual": mine and i == 0})
+			await _scene("partida", before, {"id": stops[i], "body": a["id"]}, "Partida: %s" % map_view.world_name(a["id"]))
 			if e != epoch:
 				return
 		map_view.paused = true
@@ -1030,22 +1029,40 @@ func _travel(who: int, path: Array, last: String, kinds: Array, before: Dictiona
 			ground.skip_all = true
 			return
 		if full and b["id"] != "" and i == stops.size() - 2:
-			await _scene("chegada", before, {"id": last, "body": b["id"]}, "Chegada: %s" % map_view.world_name(b["id"]), {"aero": aero or not burning, "manual": mine and burning})
+			await _scene("chegada", before, {"id": last, "body": b["id"]}, "Chegada: %s" % map_view.world_name(b["id"]), {"aero": aero or not burning})
 			if e != epoch:
 				return
 
 
 func _scene(kind: String, before: Dictionary, node: Dictionary, caption: String, opts: Dictionary = {}) -> void:
 	var stage: Cine = ground if kind in ["pouso", "decolagem"] else space
-	opts["manual"] = bool(opts.get("manual", false)) and bool(Partidas.opcoes["pilotar"])
 	if (space if stage == ground else ground).skip_all:   # pular vale para o voo inteiro
 		return
 	map_view.paused = true
 	await stage.play(kind, db, PackedStringArray(before["ids"]), int(before["tanks"]), before["engine"], {"body": node["body"], "node": node["id"]}, caption, opts)
 	map_view.paused = false
-	if stage.stars >= 0:
-		player().stars += stage.stars
-		player().stars_max += 3
+
+
+## Cena de um trabalho no chão, depois que as regras já o resolveram.
+func _show_work(kind: String, tanks: int, node: Dictionary, caption: String, opts: Dictionary) -> void:
+	if int(Partidas.opcoes["cenas"]) == 2:
+		return
+	var e: int = epoch
+	var ids: PackedStringArray = []
+	for m in ship().modules:
+		ids.append(m.tech_id)
+	opts["pecas"] = ids
+	busy = true
+	hud.visible = false
+	map_view.paused = true
+	ground.skip_all = false
+	await ground.play(kind, db, ids, tanks, "" if engine < 0 else ship().modules[engine].tech_id, {"body": node["body"], "node": node["id"]}, caption, opts)
+	if e != epoch:
+		return
+	map_view.paused = hangar.visible
+	hud.visible = true
+	busy = false
+	refresh()
 
 
 func on_income() -> void:
@@ -1055,7 +1072,13 @@ func on_income() -> void:
 func on_extract() -> void:
 	if not can_act():
 		return
+	var ok: bool = GameRules.check_extract(db, state, ship()).ok
+	var before: float = Flight.fuel_mass(db, ship())
 	_do(GameRules.check_extract(db, state, ship()), func() -> Array[Dictionary]: return GameRules.extract(db, state, ship()))
+	if ok:
+		var after: float = Flight.fuel_mass(db, ship())
+		await _show_work("extrair", ShipModel.tanks_for(before), db.map.nodes[ship().node], "Extração: %s" % db.map.nodes[ship().node]["name"], {
+			"ganho": roundi(after - before), "depois": ShipModel.tanks_for(after)})
 	if engine >= 0 and db.map.is_site(ship().node):
 		var size: int = int(db.map.nodes[ship().node]["site"]["size"])
 		if int(Flight.thrust_report(db, ship(), engine, afterburn)["net"]) <= size:
@@ -1120,10 +1143,13 @@ func burns_paid(module: int) -> int:
 
 
 func on_boost(tech_id: String) -> void:
+	var ok: bool = can_act() and GameRules.check_boost(db, state, tech_id).ok
 	_do(GameRules.check_boost(db, state, tech_id), func() -> Array[Dictionary]: return GameRules.boost(db, state, tech_id))
 	if hangar.visible and state.players[state.current].hand.find(tech_id) < 0:
 		hangar.tab = "base"
 		hangar.refresh()
+	if ok:
+		await _show_work("lancar", 0, {"body": "terra", "id": "terra_leo"}, "Lançamento: %s" % db.tech_name(tech_id), {})
 
 
 # ------------------------------------------------------------------ linha de comando
@@ -1169,7 +1195,7 @@ func _apply_cli() -> void:
 			map_view.go_to(arg.trim_prefix("--view="), false)
 		elif arg == "--hangar":
 			toggle_hangar()
-		elif arg.begins_with("--cena="):   # --cena=tipo,espaço,segundos[,paraquedas][,aero][,manual]
+		elif arg.begins_with("--cena="):   # --cena=tipo,espaço,segundos[,paraquedas][,aero]
 			var c: PackedStringArray = arg.trim_prefix("--cena=").split(",")
 			var ids: PackedStringArray = []
 			for m in ship().modules:
@@ -1177,8 +1203,8 @@ func _apply_cli() -> void:
 			var n: Dictionary = db.map.nodes[c[1]]
 			hud.visible = false
 			map_view.paused = true
-			var stage: Cine = ground if c[0] in ["pouso", "decolagem"] else space
-			stage.play(c[0], db, ids, ShipModel.tanks_for(Flight.fuel_mass(db, ship())), ship().modules[engine].tech_id, {"body": n["body"], "node": c[1]}, "%s: %s" % [c[0].capitalize(), n["name"]], {"motor": not c.has("paraquedas"), "aero": c.has("aero"), "manual": c.has("manual")})
+			var stage: Cine = ground if c[0] in ["pouso", "decolagem", "extrair", "lancar"] else space
+			stage.play(c[0], db, ids, ShipModel.tanks_for(Flight.fuel_mass(db, ship())), ship().modules[engine].tech_id, {"body": n["body"], "node": c[1]}, "%s: %s" % [c[0].capitalize(), n["name"]], {"motor": not c.has("paraquedas"), "aero": c.has("aero"), "pecas": ids, "ganho": 6, "depois": 4})
 			stage.freeze(float(c[2]))
 		elif arg.begins_with("--voo="):   # --voo=segundos,de,para[,aero]: congela a viagem
 			var stop: float = float(arg.trim_prefix("--voo="))

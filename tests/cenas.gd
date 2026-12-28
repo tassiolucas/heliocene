@@ -1,5 +1,5 @@
 extends SceneTree
-## Roda todas as cenas de voo até o fim, em cada mundo, e confere a pilotagem.
+## Roda todas as cenas de voo até o fim, em cada mundo.
 ## Uso: godot --headless --path . -s tests/cenas.gd
 
 var bad := 0
@@ -37,39 +37,15 @@ func _init() -> void:
 				ground.play("pouso", db, PackedStringArray(ids), 3, ids[-1], place, "", {"motor": motor})
 				var secs: float = _run(ground, "pouso em %s" % body)
 				_check(secs > 7.0 and secs < 24.0, "pouso em %s dura %.1f s" % [body, secs])
-				_check(ground._pilot.stars == -1, "sem tocar, fica no automático")
 				count += 1
 			ground.play("decolagem", db, PackedStringArray(ids), 3, ids[-1], place, "")
 			_run(ground, "decolagem de %s" % body)
-			count += 1
-	# Pouso manual: quem freia bem ganha mais; quem solta tudo é salvo pelo computador.
-	var got: Array[int] = []
-	for style: String in ["bom", "solto", "preso"]:
-		ground.play("pouso", db, PackedStringArray(ships[0]), 3, "capsula_criogenica", {"body": "marte", "node": "marte_arcadia"}, "", {"motor": true, "manual": true})
-		ground._pilot._press()
-		var t := 0.0
-		while ground._touch < 0.0 and t < 60.0:
-			match style:
-				"bom":
-					ground._pilot.holding = -ground._v > 0.9 + sqrt(maxf(0.0, 3.2 * (ground._h - 1.0)))
-				"solto":
-					ground._pilot.holding = false
-				"preso":
-					ground._pilot.holding = true
-			t += 0.02
-			ground._step(t, 0.02)
-		_check(ground._touch > 0.0, "pouso manual '%s' termina" % style)
-		got.append(ground._pilot.stars)
-	_check(got[0] == 3 and got[1] == 1 and got[2] == 2, "estrelas do pouso: %s" % [got])
-	# Acertar a hora da queima.
-	space.play("partida", db, PackedStringArray(ships[0]), 3, "capsula_criogenica", {"body": "terra", "node": "terra_leo"}, "", {"manual": true})
-	var x := 0.0
-	while x < 3.55:
-		x += 0.02
-		space._step(x, 0.02)
-	space._pilot._press()
-	_check(space._pilot.stars == 3, "queima na hora certa vale 3 estrelas")
-	print("cenas: %d; pouso manual %s" % [count, got])
+			ground.play("extrair", db, PackedStringArray(ids + ["robo_minerador"] if ids.size() > 1 else ids), 1, ids[-1], place, "", {"pecas": ids + ["robo_minerador"] if ids.size() > 1 else ids, "ganho": 5, "depois": 4})
+			_run(ground, "extração em %s" % body)
+			count += 2
+	ground.play("lancar", db, PackedStringArray(), 0, "", {"body": "terra", "node": "terra_leo"}, "")
+	_run(ground, "lançamento")
+	print("cenas: %d" % count)
 	print("Cenas sem falhas." if bad == 0 else "%d falhas" % bad)
 	quit(0 if bad == 0 else 1)
 
