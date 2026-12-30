@@ -1,7 +1,7 @@
 // Sala com código: liga os aparelhos direto um ao outro (WebRTC). O servidor
 // público do PeerJS só apresenta os aparelhos; as jogadas não passam por ele.
-window.UltraRede = (() => {
-  const PREFIXO = 'ultraceu-v1-';
+window.HelioRede = (() => {
+  const PREFIXO = 'heliocene-v1-';
   let eu = null, ligados = {}, avisa = null;
   const diz = (tipo, id, dado) => avisa && avisa(tipo, String(id || ''), String(dado || ''));
   // Só para testes na própria máquina: ?sinal=localhost:9000
@@ -62,8 +62,8 @@ window.UltraRede = (() => {
     fechar,
     chave() {
       try {
-        let k = sessionStorage.getItem('ultraceu-chave');
-        if (!k) { k = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('ultraceu-chave', k); }
+        let k = sessionStorage.getItem('heliocene-chave');
+        if (!k) { k = Math.random().toString(36).slice(2, 12); sessionStorage.setItem('heliocene-chave', k); }
         return k;
       } catch (e) { return ''; }
     },

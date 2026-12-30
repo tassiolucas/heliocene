@@ -21,7 +21,7 @@ var _tentativas := 0
 
 func _ready() -> void:
 	if OS.has_feature("web"):
-		_js = JavaScriptBridge.get_interface("UltraRede")
+		_js = JavaScriptBridge.get_interface("HelioRede")
 		if _js != null:
 			_ouvinte = JavaScriptBridge.create_callback(_ao_ouvir)
 			_js.ouvir(_ouvinte)

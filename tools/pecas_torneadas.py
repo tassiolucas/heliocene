@@ -1,4 +1,4 @@
-"""Cápsula e tanque do Ultracéu, modelados por script no Blender (bpy).
+"""Cápsula e tanque do Heliocene, modelados por script no Blender (bpy).
 
 Peças redondas e lisas saem amassadas nos geradores de 3D por IA, então estas
 duas são torneadas à mão. Eixo da nave em X, proa em +X, eixo passando por y=z=0.

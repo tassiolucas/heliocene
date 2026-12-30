@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gerador do mapa do Ultracéu.
+"""Gerador do mapa do Heliocene.
 
 Transforma corpos reais (órbitas, massas, raios) num grafo de espaços e rotas.
 Os custos em "queimas" de 2,5 km/s saem de cônicas remendadas (Hohmann +

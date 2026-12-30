@@ -1,4 +1,4 @@
-"""Oficina do Ultracéu: peças da nave com partes móveis, modeladas por script no Blender (bpy).
+"""Oficina do Heliocene: peças da nave com partes móveis, modeladas por script no Blender (bpy).
 
 Uso: python3 tools/oficina.py [peça ...]     (sem nomes, faz todas)
 Grava assets/nave/kit/<peça>.glb e, para as patentes, assets/cartas/<peça>.png.
