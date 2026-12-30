@@ -145,11 +145,14 @@ func _say_notice() -> void:
 
 # ------------------------------------------------------------------ início
 func _page_home() -> void:
-	var title: Label = Style.label("ULTRACÉU", 58 if _wide > 420.0 else 46, Color.WHITE, 850)
+	var title: Label = Style.label("HELIOCENE", 58 if _wide > 420.0 else 46, Color.WHITE, 850)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	title.add_theme_constant_override("shadow_offset_y", 3)
 	_box.add_child(title)
+	var motto: Label = Style.label("Race for the Solar System", 20 if _wide > 420.0 else 17, Style.GOLD, 650)
+	motto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_box.add_child(motto)
 	var sub: Label = Style.para("Monte a nave, calcule o combustível e corra pelo Sistema Solar.", 16, Color("cfd9ea"), 550)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(sub)
@@ -322,7 +325,7 @@ static func clean_name(text: String) -> String:
 ## Pede um nome. No navegador usa a caixa do próprio sistema, que abre o teclado.
 func _rename(old: String, done: Callable) -> void:
 	if OS.has_feature("web"):
-		var typed_: String = clean_name(str(JavaScriptBridge.get_interface("UltraRede").perguntar("Nome do jogador", old)))
+		var typed_: String = clean_name(str(JavaScriptBridge.get_interface("HelioRede").perguntar("Nome do jogador", old)))
 		if typed_ != "":
 			done.call(typed_)
 		show_page(page)

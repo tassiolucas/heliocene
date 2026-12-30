@@ -34,6 +34,7 @@ func _init() -> void:
 	_test_guide(db)
 	_test_orbit(db)
 	_test_ship_model(db)
+	_test_old_name()
 	print("%d verificações, %d falhas" % [_count, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -545,3 +546,31 @@ func _test_orbit(db: ContentDB) -> void:
 	check(absf(a.x - 1.524) < 0.001 and absf(a.y - PI) < 0.001, "a meia elipse termina do outro lado")
 	var b: Vector2 = Orbit.at(1.524, 1.0, 0.0)
 	check(absf(b.x - 1.524) < 0.001 and absf(b.y) < 0.001, "a volta começa no afélio")
+
+
+## Quem jogava antes da troca de nome não perde partidas nem opções.
+func _test_old_name() -> void:
+	_group = "nome antigo"
+	var raiz: String = OS.get_cache_dir().path_join("heliocene_teste_%d" % randi())
+	var antiga: String = raiz.path_join("antiga")
+	var nova: String = raiz.path_join("nova")
+	Partidas.trazer_do_nome_antigo(antiga, nova)
+	check(not DirAccess.dir_exists_absolute(nova), "sem pasta antiga, não cria nada")
+	DirAccess.make_dir_recursive_absolute(antiga.path_join("partidas"))
+	_put(antiga.path_join("partidas/1-0001.json"), "partida")
+	_put(antiga.path_join("opcoes.cfg"), "opcoes")
+	Partidas.trazer_do_nome_antigo(antiga, nova)
+	eq(FileAccess.get_file_as_string(nova.path_join("partidas/1-0001.json")), "partida", "partida copiada")
+	eq(FileAccess.get_file_as_string(nova.path_join("opcoes.cfg")), "opcoes", "opções copiadas")
+	check(FileAccess.file_exists(antiga.path_join("partidas/1-0001.json")), "a pasta antiga fica intacta")
+	DirAccess.remove_absolute(nova.path_join("partidas/1-0001.json"))
+	Partidas.trazer_do_nome_antigo(antiga, nova)
+	check(not FileAccess.file_exists(nova.path_join("partidas/1-0001.json")), "partida apagada não volta")
+	for f: String in ["antiga/partidas/1-0001.json", "antiga/opcoes.cfg", "nova/opcoes.cfg", "antiga/partidas", "nova/partidas", "antiga", "nova", ""]:
+		DirAccess.remove_absolute(raiz.path_join(f))
+
+
+func _put(path: String, text: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()

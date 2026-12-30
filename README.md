@@ -1,16 +1,18 @@
 <div align="center">
 
-<img src="icon.svg" width="96" alt="Ícone do Ultracéu">
+<img src="icon.svg" width="96" alt="Ícone do Heliocene">
 
-# Ultracéu
+# Heliocene
+
+### Race for the Solar System
 
 **Exploração e indústria no Sistema Solar, com física de verdade e as contas à mostra.**
 
-[![testes e página](https://github.com/tassiolucas/ultraceu/actions/workflows/pagina.yml/badge.svg)](https://github.com/tassiolucas/ultraceu/actions/workflows/pagina.yml)
+[![testes e página](https://github.com/tassiolucas/heliocene/actions/workflows/pagina.yml/badge.svg)](https://github.com/tassiolucas/heliocene/actions/workflows/pagina.yml)
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
-![versão 0.7](https://img.shields.io/badge/vers%C3%A3o-0.7-7df9c4)
+![versão 0.11](https://img.shields.io/badge/vers%C3%A3o-0.11-7df9c4)
 
-### [▶ Jogar no navegador](https://tassiolucas.github.io/ultraceu/)
+### [▶ Jogar no navegador](https://tassiolucas.github.io/heliocene/)
 
 </div>
 

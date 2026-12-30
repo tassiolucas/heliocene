@@ -9,7 +9,26 @@ const MAXIMO := 20
 static var opcoes := {"nome": "Você", "cenas": 1, "qualidade": 0, "ritmo": 1, "texto": 1, "margem": false, "dicas": true, "vistas": ""}
 
 
+## O Godot põe user:// numa pasta com o nome do projeto. Na primeira abertura com o
+## nome novo, copia o que estava na pasta do nome antigo (que fica intacta).
+static func trazer_do_nome_antigo(antiga: String = "", nova: String = "user://") -> void:
+	if antiga == "":
+		antiga = OS.get_user_data_dir().get_base_dir().path_join("Ultracéu")
+	var opcoes_nova: String = nova.path_join(OPCOES.get_file())
+	var pasta_nova: String = nova.path_join(PASTA.get_file())
+	if not DirAccess.dir_exists_absolute(antiga) or DirAccess.dir_exists_absolute(pasta_nova) or FileAccess.file_exists(opcoes_nova):
+		return
+	DirAccess.make_dir_recursive_absolute(pasta_nova)
+	var pasta_antiga: String = antiga.path_join(PASTA.get_file())
+	if DirAccess.dir_exists_absolute(pasta_antiga):
+		for nome in DirAccess.get_files_at(pasta_antiga):
+			DirAccess.copy_absolute(pasta_antiga.path_join(nome), pasta_nova.path_join(nome))
+	if FileAccess.file_exists(antiga.path_join(OPCOES.get_file())):
+		DirAccess.copy_absolute(antiga.path_join(OPCOES.get_file()), opcoes_nova)
+
+
 static func ler_opcoes() -> void:
+	trazer_do_nome_antigo()
 	var f := ConfigFile.new()
 	if f.load(OPCOES) == OK:
 		for k: String in opcoes:

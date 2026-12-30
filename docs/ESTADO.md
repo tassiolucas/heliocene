@@ -1,10 +1,10 @@
 # Estado do projeto
 
-Atualizado em 28/12/2026.
+Atualizado em 30/12/2026.
 
 ## Decisões em vigor
 
-- **Nome de trabalho: Ultracéu.** Falta busca de marca no INPI e nas lojas antes de publicar.
+- **Nome: Heliocene, com o subtítulo "Race for the Solar System"** (até 30/12/2026, Ultracéu). A busca inicial não achou jogo com esse nome; falta a consulta oficial de marca (INPI, USPTO, EUIPO).
 - **Versão própria.** Nome, mapa, tecnologias, facções, textos e arte são nossos.
 - **Mecânicas fiéis ao jogo de mesa de referência**, com números próprios derivados de física e de fichas técnicas. Melhorias de regra ficam para depois.
 - **Motor por pacotes de conteúdo.** O pacote `original` é o nosso; outros pacotes podem entrar depois sem mudar o motor.
@@ -24,7 +24,7 @@ Atualizado em 28/12/2026.
 - Interface refeita: barra de cima, cartão de missão, cartão da nave com barra de combustível, destino só quando há seleção.
 - Hangar: montagem da nave e lançamento de patentes em cartões.
 - Pano de fundo do mapa: Sol, órbitas, estrelas e discos dos mundos.
-- Publicação automática em https://tassiolucas.github.io/ultraceu/.
+- Publicação automática em https://tassiolucas.github.io/heliocene/.
 - O que falta em relação ao jogo de mesa está nas issues do repositório.
 
 ## Feito (v0.3, 24/12)
@@ -115,6 +115,11 @@ Atualizado em 28/12/2026.
 
 - `tools/pagina.html` substitui a página padrão do Godot: o carregamento é a viagem da Terra a Marte pela elipse de transferência, com dicas e aviso de erro em português.
 - O jogo avisa a página (`window.jogoPronto`) quando o primeiro quadro está na tela. Imagens e fonte: `tools/abertura.py`.
+
+## Feito (v0.11.2, 30/12): nome novo
+
+- O jogo passou de Ultracéu para Heliocene em toda parte: abertura, menu, página, código e endereço.
+- O Godot guarda as partidas numa pasta com o nome do projeto. `Partidas.trazer_do_nome_antigo` copia partidas e opções da pasta antiga na primeira abertura.
 
 ## Limites conhecidos
 
