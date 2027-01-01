@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado em 30/12/2026.
+Atualizado em 01/01/2027.
 
 ## Decisões em vigor
 
@@ -120,6 +120,14 @@ Atualizado em 30/12/2026.
 
 - O jogo passou de Ultracéu para Heliocene em toda parte: abertura, menu, página, código e endereço.
 - O Godot guarda as partidas numa pasta com o nome do projeto. `Partidas.trazer_do_nome_antigo` copia partidas e opções da pasta antiga na primeira abertura.
+
+## Feito (v0.12, 01/01/2027): cartas ilustradas
+
+- 25 cartas com arte própria em guache: tripulação, propulsor, robô, refinaria, gerador, reator e radiador. Nomes, textos e números são nossos.
+- `content/packs/original/cards.json` lista as cartas e os tipos. As nove de `techs.json` já jogam; as outras 16 são só da coleção, com massa e radiação provisórias, até existirem as regras das issues 15 a 18.
+- `ui/carta.gd` desenha a carta no hangar, na coleção do menu e nos cartões do guia (campo `art` em `pack.json`).
+- `tools/ilustracoes.py` refaz as figuras numa placa de vídeo (feitas no Google Colab, L4).
+- Falta: a segunda face, fabricada no espaço (issue 16).
 
 ## Limites conhecidos
 

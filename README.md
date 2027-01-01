@@ -10,13 +10,13 @@
 
 [![testes e página](https://github.com/tassiolucas/heliocene/actions/workflows/pagina.yml/badge.svg)](https://github.com/tassiolucas/heliocene/actions/workflows/pagina.yml)
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
-![versão 0.11](https://img.shields.io/badge/vers%C3%A3o-0.11-7df9c4)
+![versão 0.12](https://img.shields.io/badge/vers%C3%A3o-0.12-7df9c4)
 
 ### [▶ Jogar no navegador](https://tassiolucas.github.io/heliocene/)
 
 </div>
 
-Esta é a versão 0.11: a Corrida a Marte guiada, o hangar onde a nave 3D muda com cada peça montada e as regras de voo sobre um mapa 3D do Sistema Solar, com o Sol no centro. Funciona no computador e no celular, em pé ou deitado: um dedo move o mapa, dois dedos aproximam e giram.
+Esta é a versão 0.12: a Corrida a Marte guiada, o hangar onde a nave 3D muda com cada peça montada e as regras de voo sobre um mapa 3D do Sistema Solar, com o Sol no centro. Funciona no computador e no celular, em pé ou deitado: um dedo move o mapa, dois dedos aproximam e giram.
 
 ![Protótipo de voo](docs/captura.png)
 
@@ -36,6 +36,7 @@ Esta é a versão 0.11: a Corrida a Marte guiada, o hangar onde a nave 3D muda c
 - Partida, chegada e pouso em 3D, com os mundos em escala perto da nave. Painéis que se abrem, pernas com amortecedor, paraquedas e fumaça simulados.
 - Extração de água, lançamento da Terra e encaixe de peças no hangar, também animados.
 - Guia na tela: cartões que explicam e uma seta que mostra onde tocar; um cartão calcula o que falta para voltar à Terra.
+- 25 cartas de tecnologia ilustradas, em sete tipos: aparecem no hangar e no guia, e a coleção completa abre em "Cartas", no menu. Nove já entram nas partidas.
 - Partidas salvas sozinhas no aparelho, com "Continuar" no menu; opções de cenas, ritmo, tamanho e qualidade.
 
 ## Como abrir

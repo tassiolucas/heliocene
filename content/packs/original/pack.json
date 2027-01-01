@@ -4,7 +4,8 @@
  "version": "0.1.0",
  "files": {
   "map": "map.json",
-  "techs": "techs.json"
+  "techs": "techs.json",
+  "cards": "cards.json"
  },
  "rules": {
   "burn_kms": 2.5,
@@ -145,6 +146,7 @@
        },
        {
         "title": "Esta é a sua nave",
+        "art": "capsula_criogenica",
         "text": "Ela espera em órbita da Terra, de tanque vazio.",
         "target": "nave"
        },
@@ -460,6 +462,7 @@
     },
     {
      "title": "Antes de sair",
+     "art": "motor_nuclear_termico",
      "text": "Monte a nave no Hangar e encha o tanque no [b]+[/b]. Mais peças pesam mais e rendem menos queimas.",
      "target": "hangar"
     },
@@ -476,6 +479,7 @@
    "cards": [
     {
      "title": "Voo livre",
+     "art": "vela_fotonica",
      "text": "Sem objetivo e sem pressa. Monte a nave, abasteça e toque em qualquer lugar com anel verde."
     }
    ]

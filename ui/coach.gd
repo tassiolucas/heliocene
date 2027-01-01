@@ -10,6 +10,8 @@ var _shade: Control
 var _bubble: PanelContainer
 var _title: Label
 var _text: RichTextLabel
+var _art: VBoxContainer          # ilustração da carta de que se fala
+var _art_id := ""
 var _next: Button
 var _skip: Button
 var _count: Label
@@ -38,6 +40,8 @@ func setup(p_game: Game) -> void:
 	add_child(_bubble)
 	var v: VBoxContainer = Style.col(8)
 	_bubble.add_child(v)
+	_art = Style.col(0)
+	v.add_child(_art)
 	_title = Style.para("", 21, Style.GOLD, 800)
 	v.add_child(_title)
 	_text = game.hud._rich("", 16)
@@ -143,6 +147,13 @@ func _place_card() -> void:
 	var c: Dictionary = _cards[0]
 	_title.text = str(c["title"])
 	_text.text = str(c["text"])
+	var art: String = str(c.get("art", "")) if size.y >= 560.0 else ""
+	if art != _art_id:
+		_art_id = art
+		Style.clear(_art)
+		if art != "":
+			_art.add_child(Carta.art(art, 12.0))
+	_art.visible = art != ""
 	_count.text = "%d de %d" % [_total - _cards.size() + 1, _total] if _total > 1 else ""
 	_skip.visible = _total > 1 and _cards.size() > 1
 	_next.text = "Continuar" if _cards.size() > 1 else "Entendi"

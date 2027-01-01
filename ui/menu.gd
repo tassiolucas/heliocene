@@ -23,6 +23,8 @@ var _shade: ColorRect
 var _scroll: ScrollContainer
 var _box: VBoxContainer
 var _wide := 520.0
+var card := ""                          # carta aberta na coleção
+var kind := ""                          # tipo escolhido na coleção; vazio mostra todos
 var _ask := ""                          # partida esperando confirmação para apagar
 
 
@@ -73,6 +75,8 @@ func show_page(id: String) -> void:
 		"entrar": _page_join()
 		"salvas": _page_saves()
 		"opcoes": _page_options()
+		"cartas": _page_cards()
+		"carta": _page_card()
 		"passar": _page_pass()
 		"fim": _page_results()
 	if changed:
@@ -165,10 +169,80 @@ func _page_home() -> void:
 	_box.add_child(_big("Jogar sozinho", "Corrida contra robôs", "foguete", show_page.bind("sozinho")))
 	_box.add_child(_big("Jogar com amigos", "No mesmo aparelho ou com código de sala", "tripulacao", show_page.bind("amigos"), Style.WATER))
 	_box.add_child(_big("Aprender a jogar", "Passo a passo: Marte, ida e volta", "livro", game.start_guided.bind("corrida_marte"), Color("c4a5ff")))
+	_box.add_child(_big("Cartas", "As %d tecnologias ilustradas" % game.db.cards.size(), "cartas", show_page.bind("cartas"), Style.WARN))
 	var h: HBoxContainer = Style.row(8)
 	_box.add_child(h)
 	for a: Array in [["Voo livre", "mapa", game.start_guided.bind("voo_livre")], ["Partidas", "salvar", show_page.bind("salvas")], ["Opções", "menu", show_page.bind("opcoes")]]:
 		var b: Button = Style.button(a[0], a[1] if _wide > 420.0 else "", a[2])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(b)
+
+
+# ------------------------------------------------------------------ cartas
+func _card_list() -> Array:
+	return game.db.cards.filter(func(c: Dictionary) -> bool: return kind == "" or str(c["kind"]) == kind)
+
+
+func _page_cards() -> void:
+	_head("Cartas", "inicio")
+	var chips := HFlowContainer.new()
+	chips.add_theme_constant_override("h_separation", 8)
+	chips.add_theme_constant_override("v_separation", 8)
+	_box.add_child(chips)
+	for k: Dictionary in [{"id": "", "name": "Todas"}] + game.db.kinds:
+		chips.add_child(Style.button(str(k["name"]), "", func() -> void:
+			kind = str(k["id"])
+			show_page("cartas"), "Forte" if kind == str(k["id"]) else ""))
+	for k: Dictionary in game.db.kinds:
+		if str(k["id"]) == kind:
+			_box.add_child(Style.para(str(k["text"]), 15, Color("cfd9ea")))
+	var g := GridContainer.new()
+	g.columns = maxi(2, int(_wide / 190.0))
+	g.add_theme_constant_override("h_separation", 10)
+	g.add_theme_constant_override("v_separation", 10)
+	_box.add_child(g)
+	for c: Dictionary in _card_list():
+		g.add_child(Carta.small(game.db, c, func() -> void:
+			card = str(c["id"])
+			show_page("carta")))
+
+
+## Uma carta em tamanho grande, com o que ela faz e as vizinhas.
+func _page_card() -> void:
+	var list: Array = _card_list()
+	var at := 0
+	for i in list.size():
+		if str(list[i]["id"]) == card:
+			at = i
+	var c: Dictionary = list[at]
+	var tint: Color = Carta.color(str(c["kind"]))
+	_head(game.db.kind_name(str(c["kind"])), "cartas")
+	var frame := PanelContainer.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_PASS
+	var look: StyleBoxFlat = Style.box(Style.RAISED, 20, tint, 14, 2)
+	look.border_width_top = 7
+	frame.add_theme_stylebox_override("panel", look)
+	_box.add_child(frame)
+	var v: VBoxContainer = Style.col(10)
+	frame.add_child(v)
+	v.add_child(Carta.art(str(c["id"]), 14.0))
+	v.add_child(Style.para(str(c["name"]), 24, Style.INK, 800))
+	v.add_child(Carta.stats(c, 20))
+	v.add_child(Style.para(str(c["text"]), 16, Color("cfd9ea")))
+	var legend: String = "Massa: o que custa lançar e pesa na viagem. Resiste a radiação até %d." % int(c["rad"])
+	if c.has("thruster"):
+		legend = "Empuxo: quantas queimas por ano. Gasto: passos de água por queima. " + legend
+	v.add_child(Style.para(legend, 14, Style.DIM))
+	for req: String in c.get("requires", []):
+		v.add_child(Style.para("Precisa de %s na mesma nave." % Texts.support_name(req), 15, Style.WARN, 650))
+	if not bool(c["playable"]):
+		v.add_child(Style.para("Esta carta ainda não entra nas partidas; os números são provisórios.", 14, Style.DIM))
+	var h: HBoxContainer = Style.row(10)
+	_box.add_child(h)
+	for a: Array in [["Anterior", -1], ["Próxima", 1]]:
+		var b: Button = Style.button(a[0], "", func() -> void:
+			card = str(list[posmod(at + int(a[1]), list.size())]["id"])
+			show_page("carta"))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(b)
 

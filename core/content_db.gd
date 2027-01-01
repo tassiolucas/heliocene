@@ -6,6 +6,8 @@ var dir: String = ""
 var pack: Dictionary = {}
 var rules: Dictionary = {}
 var techs: Dictionary = {}   # id -> Dictionary
+var kinds: Array = []        # tipos de carta, na ordem da coleção
+var cards: Array = []        # todas as cartas ilustradas; "playable" nas que já entram nas partidas
 var map: MapGraph
 var strip: FuelStrip
 
@@ -18,6 +20,14 @@ static func load_pack(pack_dir: String) -> ContentDB:
 	var files: Dictionary = db.pack["files"]
 	for t: Dictionary in read_json(pack_dir.path_join(str(files["techs"])))["techs"]:
 		db.techs[str(t["id"])] = t
+	if files.has("cards"):
+		var book: Dictionary = read_json(pack_dir.path_join(str(files["cards"])))
+		db.kinds = book["kinds"]
+		for c: Dictionary in book["cards"]:
+			var card: Dictionary = (db.techs.get(str(c["id"]), {}) as Dictionary).duplicate()
+			card.merge(c, true)
+			card["playable"] = db.techs.has(str(c["id"]))
+			db.cards.append(card)
 	db.map = MapGraph.from_data(read_json(pack_dir.path_join(str(files["map"]))))
 	db.strip = FuelStrip.new()
 	db.strip.setup(db.rules)
@@ -36,3 +46,19 @@ func tech(id: String) -> Dictionary:
 
 func tech_name(id: String) -> String:
 	return str(tech(id).get("name", id))
+
+
+## Nome do tipo de carta.
+func kind_name(kind: String) -> String:
+	for k: Dictionary in kinds:
+		if str(k["id"]) == kind:
+			return str(k["name"])
+	return kind.capitalize()
+
+
+## Tipo da carta de uma tecnologia: mais fino que o "type" das regras.
+func kind_of(tech_id: String) -> String:
+	for c: Dictionary in cards:
+		if str(c["id"]) == tech_id:
+			return str(c["kind"])
+	return str(tech(tech_id).get("type", "carga"))

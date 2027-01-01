@@ -16,8 +16,9 @@ const DANGER := Color("ff8d8d")
 const TYPE_COLORS := {
 	"tripulacao": Color("6cc4ff"), "propulsor": Color("f8b26a"),
 	"gerador": Color("7be08f"), "carga": Color("b3bfd2"),
+	"robo": Color("ff9a8a"), "refinaria": Color("f3d35e"),
+	"reator": Color("d59bff"), "radiador": Color("6fe3e1"),
 }
-const TYPE_NAMES := {"tripulacao": "Tripulação", "propulsor": "Propulsor", "gerador": "Gerador", "carga": "Carga"}
 
 const ICONS := {
 	"agua": "<path d='M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z'/>",
@@ -50,6 +51,7 @@ const ICONS := {
 	"info": "<circle cx='12' cy='12' r='9'/><path d='M12 11v6M12 7v.500'/>",
 	"mira": "<circle cx='12' cy='12' r='7'/><path d='M12 2v6M12 16v6M2 12h6M16 12h6'/>",
 	"tripulacao": "<circle cx='12' cy='8' r='4'/><path d='M4 21c0-5 4-7 8-7s8 2 8 7'/>",
+	"cartas": "<rect x='3' y='6' width='11' height='15' rx='2'/><path d='M8 3h10a3 3 0 0 1 3 3v12'/><path d='M8.500 10l2.500 3.500-2.500 3.500L6 13.500z'/>",
 	"trocar": "<path d='M4 8h14l-4-4M20 16H6l4 4'/>",
 }
 
