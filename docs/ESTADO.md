@@ -137,7 +137,7 @@ Atualizado em 02/01/2027.
 - `core/industry.gd` tem todas as regras; `core/industry_bot.gd`, os cinco estilos; `core/router.gd`, as viagens de vários anos. Regras escritas em `docs/REGRAS.md`.
 - `ui/rodada.gd` conduz a vez, os leilões e as negociações; `ui/mesa.gd` desenha as janelas que esperam resposta; `ui/painel.gd` preenche o painel deslizante e dá o conselho do cartão de cima.
 - As 25 cartas jogam, com uma versão feita no espaço (campo `space` em `techs.json`). Falta a arte dessa versão. Dezesseis peças usam o modelo 3D de uma parente (campo `model`).
-- Equilíbrio medido em 8 partidas de 36 anos: todos os estilos pontuam; negociante e explorador ainda ficam atrás. Os pesos estão em `IndustryBot.LOOKS`.
+- Equilíbrio medido em 32 partidas de 36 anos: médias de 14 a 18 pontos, e todos os estilos venceram (explorador 11 de 25, corsário 7 de 23, negociante 6 de 23, prudente 4 de 21, industrial 4 de 20). Os pesos estão em `IndustryBot.LOOKS`.
 - `tests/completo.gd` joga partidas inteiras apertando botões ao acaso e confere patentes, água e salvamento.
 
 ## Limites conhecidos

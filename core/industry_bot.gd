@@ -4,11 +4,11 @@ class_name IndustryBot extends RefCounted
 
 const LOOKS := {
 	"industrial": {"name": "Industrial", "text": "Quer fábricas, de preferência de materiais que ninguém mais tem.",
-		"claim": 1.0, "factory": 1.25, "glory": 0.6, "trade": 0.8, "risk": 1.0, "keep": 1, "sell": 0.8},
+		"claim": 1.0, "factory": 1.35, "glory": 0.6, "trade": 0.8, "risk": 1.2, "keep": 1, "sell": 1.2},
 	"negociante": {"name": "Negociante", "text": "Vive de leilão, revenda e trocas, e manda produtos para a Terra.",
 		"claim": 0.9, "factory": 1.25, "glory": 0.6, "trade": 1.5, "risk": 1.1, "keep": 2, "sell": 1.4},
 	"explorador": {"name": "Explorador", "text": "Corre atrás de glórias, território novo e colônias.",
-		"claim": 1.2, "factory": 1.25, "glory": 1.5, "trade": 0.9, "risk": 0.9, "keep": 1, "sell": 0.8},
+		"claim": 1.2, "factory": 1.25, "glory": 1.3, "trade": 0.9, "risk": 0.9, "keep": 1, "sell": 0.8},
 	"corsario": {"name": "Corsário", "text": "Toma território sem gente, usa fábrica alheia e derruba o preço dos outros.",
 		"claim": 1.1, "factory": 1.0, "glory": 0.8, "trade": 0.7, "risk": 0.7, "keep": 0, "sell": 0.9},
 	"prudente": {"name": "Prudente", "text": "Guarda reserva, paga o seguro e só sai com o plano fechado.",
@@ -64,6 +64,8 @@ func worth(id: String, mine: bool = false) -> float:
 		need = 4.5
 	if kind == "radiador" and _count("reator") > 0:
 		need = 2.5
+	if _p.style == "industrial" and kind in ["robo", "refinaria"]:
+		need += 1.0
 	if have > 0:
 		need = 1.2 if kind in ["robo", "refinaria", "propulsor"] else 0.4
 	need -= 0.5 * (int(t["mass"]) - 1)
@@ -394,7 +396,7 @@ func _bar() -> float:
 	var full: bool = _count("robo") > 0 and _count("refinaria") > 0
 	var bar: float = 0.16 if full else 0.42
 	if _p.style == "explorador":
-		bar *= 0.95
+		bar *= 0.95 if full else 1.4   # gastar cedo toda a água numa glória atrasa a primeira fábrica
 	elif _p.style == "prudente":
 		bar *= 1.15
 	return bar * (0.5 if left() < 12 else 1.0)
