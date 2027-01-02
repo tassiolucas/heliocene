@@ -9,6 +9,7 @@ var techs: Dictionary = {}   # id -> Dictionary
 var space: Dictionary = {}   # id -> a versão fabricada fora da Terra
 var kinds: Array = []        # tipos de carta, na ordem da coleção
 var cards: Array = []        # todas as cartas ilustradas; "playable" nas que já entram nas partidas
+var calls: Dictionary = {}   # id da carta -> chamadas técnicas de cada arte
 var map: MapGraph
 var strip: FuelStrip
 
@@ -32,6 +33,8 @@ static func load_pack(pack_dir: String) -> ContentDB:
 			card.merge(c, true)
 			card["playable"] = db.techs.has(str(c["id"]))
 			db.cards.append(card)
+	if files.has("calls"):
+		db.calls = read_json(pack_dir.path_join(str(files["calls"])))["calls"]
 	db.map = MapGraph.from_data(read_json(pack_dir.path_join(str(files["map"]))))
 	db.strip = FuelStrip.new()
 	db.strip.setup(db.rules)

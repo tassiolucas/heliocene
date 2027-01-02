@@ -5,7 +5,8 @@
  "files": {
   "map": "map.json",
   "techs": "techs.json",
-  "cards": "cards.json"
+  "cards": "cards.json",
+  "calls": "calls.json"
  },
  "rules": {
   "burn_kms": 2.5,
