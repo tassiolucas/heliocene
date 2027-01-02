@@ -24,6 +24,7 @@ var best: Dictionary = {}        # melhor missão achada
 
 var _p: PlayerState
 var _loads: Array = []
+var _search: Router.Search
 var _settle := 0.0               # chance de a viagem avaliada acabar em colônia
 var _dice := RandomNumberGenerator.new()
 
@@ -104,6 +105,7 @@ func bid() -> int:
 func prepare() -> void:
 	best = {}
 	_loads = []
+	_search = null
 	var ship: StackState = _p.ship()
 	if ship.node != db.map.home and not ship.modules.is_empty():
 		return
@@ -182,6 +184,12 @@ func step() -> bool:
 	if dry + tanks > db.strip.max_wet:
 		return true
 	s.wet_pos = db.strip.pos_of_mass(float(dry + tanks))
+	if _search == null:   # a busca de rotas é feita aos poucos; as próximas chamadas continuam
+		_search = Router.begin(db, s)
+	if _search.step():
+		_loads.append(load_)
+		return true
+	_search = null
 	var boost: Array[String] = []
 	var cost := 0
 	for m in mods:

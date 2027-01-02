@@ -1,4 +1,4 @@
-# Regras implementadas (v0.1)
+# Regras implementadas (v0.14)
 
 Texto próprio, escrito a partir do código em `core/`. Cada item cita a função que o implementa.
 
@@ -75,6 +75,37 @@ Propulsor que exige suporte (gerador) só funciona com um na mesma nave. Havendo
 - Vale a amostra extraída no mundo pedido e trazida até a órbita baixa da Terra. Perder a nave perde as amostras a bordo.
 - A partida acaba no fim do ano em que alguém completa, ou no ano limite. Ordem: quem completou, amostras entregues, amostras a bordo, água.
 
+## Jogo completo (`Industry`, `IndustryBot`, `Router`)
+
+Cenário `industria`, separado da corrida. De 1 a 5 jogadores, um ano de cada vez. Vence quem tiver mais pontos no último ano (12, 24, 36 ou 48); a água desempata.
+
+**Por ano:** uma operação e um voo. Montar, abastecer, negociar, deixar peças em posto, passar tanques, desmontar, consertar, fundar colônia e tomar território são ações livres.
+
+**Operações**
+
+- *Leilão:* abre a carta de cima de um dos seis baralhos, com lance zero. O dinheiro de um rival que vence vai para quem abriu; se quem abriu vence, paga ao banco. Quem abriu vence empates. Com 4 patentes na mão não se entra em leilão. Peça que pede energia traz um gerador de brinde, e reator traz um radiador. Com três ou mais jogadores há duas cópias de cada patente.
+- *Venda de patente:* 3 de água. *Venda de produto* feito no espaço que esteja na órbita da Terra: 10, 8, 5 ou 4, conforme existam 0, 1, 2 ou mais fábricas do material.
+- *Lançamento:* quantas peças a água pagar, 1 por unidade de massa.
+- *Prospecção:* pede uma peça com índice de extração até a água do sítio. O dado precisa ficar até o tamanho do mundo. O saltador soma 2 em mundos de tamanho 1 ou 2; o laser procura sem pousar nos sítios vizinhos sem atmosfera; o rover procura em todos os sítios do mundo, com duas tentativas. Falhar esgota o sítio.
+- *Fábrica:* robô e refinaria funcionando num território seu. As duas patentes voltam para a mão; a fonte de energia continua a bordo.
+- *Produção:* patente do mesmo material do sítio vira a peça feita no espaço, num posto. *Tanques:* a fábrica faz 7. *Entrega:* frete de 2 tanques por zona de distância, mais 1 em mundos grandes.
+- *Extração* e *renda* como na corrida.
+
+**Território:** até 9 por jogador e 2 postos. Sem gente do dono no local, um território sem fábrica pode ser tomado por quem tem tripulação ali, durante a anarquia ou pela Frota Rasante. Nas mesmas condições dá para usar fábrica alheia; com licença negociada, sempre.
+
+**Sol:** doze anos em três estações de quatro. Nos anos 3, 6, 9 e 12 do ciclo, um dado: 1 e 2 inspiração (gira os baralhos); 3 defeito escondido; 4 explosão na plataforma; 5 e 6 dependem da estação (azul anarquia, amarela corte de verbas, vermelha tempestade solar). Na vermelha, a radiação sobe 1.
+
+**Pontos:** 1 por território; fábrica vale 1 mais o preço do material; colônia 1, ou 2 onde pode ter havido vida; glória 1, ou 2 se a tripulação volta; 1 por nave ou posto fora da Terra.
+
+**Reatores** são opcionais: com radiadores que deem conta do calor, somam empuxo.
+
+**Diferenças conscientes para o jogo de mesa de referência:** reator opcional, e não obrigatório por motor; partida mais curta por padrão; roubo de patente da mão não existe lá e ficou como variante (issue 36).
+
+### Robôs
+
+Veem só o que está aberto na mesa e usam as mesmas funções das pessoas. O nível muda a largura da busca e o erro nos lances; o estilo muda os pesos (`IndustryBot.LOOKS`). `Router` acha viagens de até quatro anos. A mágoa (`grudge`) sobe quando alguém toma algo deles, encarece ou impede trocas e passa com os anos.
+
 ## Ainda fora
 
-Leilão e mercado de patentes, prospecção, reivindicação, fábricas, produção fora da Terra, postos, carga, reatores, radiadores e calor, graus de combustível, ciclo solar e eventos, pontuação, política, mais de um jogador.
+- No jogo completo: partida em rede (issue 34), graus de combustível (13), perigos de colisão e voo assistido (22), mundos além do cinturão (7), módulos avançados (24) e espionagem opcional (36).
+- Na corrida: postos, prospecção, leilão e as demais regras acima, que são só do jogo completo.

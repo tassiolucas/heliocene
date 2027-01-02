@@ -39,6 +39,17 @@ jobs:
         run: $RUNNER_TEMP/godot --headless --path . -s tests/arte.gd
       - name: Partidas completas entre robôs
         run: $RUNNER_TEMP/godot --headless --path . -s tests/robos.gd
+      - name: Regras do jogo completo
+        run: $RUNNER_TEMP/godot --headless --path . -s tests/regras_industria.gd
+      - name: Partidas completas entre os cinco estilos
+        run: $RUNNER_TEMP/godot --headless --path . -s tests/industria.gd -- jogos=2 desde=0
+      - name: Jogo completo apertando os botões da interface
+        run: |
+          for s in 1 2 4; do
+            $RUNNER_TEMP/godot --headless --path . -s tests/completo.gd -- semente=$s pessoas=$((s == 4 ? 2 : 1)) 2>&1 | tee completo.txt
+            grep -q "Jogo completo sem falhas" completo.txt
+            ! grep -q "SCRIPT ERROR" completo.txt
+          done
       - name: Modelos de exportação em cache
         id: modelos
         uses: actions/cache@v4

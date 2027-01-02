@@ -463,8 +463,8 @@ func _test_mission(db: ContentDB) -> void:
 ## Toda tecnologia do pacote tem peça 3D e imagem, e a nave cresce com elas.
 func _test_ship_model(db: ContentDB) -> void:
 	for id: String in db.techs:
-		check(ResourceLoader.exists("res://assets/nave/kit/%s.glb" % id), "peça 3D de %s" % id)
-		check(ResourceLoader.exists("res://assets/cartas/%s.png" % id), "imagem de %s" % id)
+		check(ResourceLoader.exists("res://assets/nave/kit/%s.glb" % ShipModel.model_of(db, id)), "peça 3D de %s" % id)
+		check(ResourceLoader.exists("res://assets/cartas/%s.png" % id) or ResourceLoader.exists(Carta.STYLES[0][1] % id), "imagem de %s" % id)
 	var seen := {}
 	var kinds: Array = db.kinds.map(func(k: Dictionary) -> String: return str(k["id"]))
 	for c: Dictionary in db.cards:

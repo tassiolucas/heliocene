@@ -154,6 +154,8 @@ func _draw_node(n: Dictionary) -> void:
 			_text(p + Vector2(0, 4), "+%d" % int(n["flyby"]), 12, MapView.COL_BG, 30.0)
 		"sitio":
 			_draw_site(p, n["site"])
+			if map.site_marks.has(id):
+				_draw_mark(p, map.site_marks[id])
 		_:
 			draw_circle(p, 5.0, MapView.COL_LINE.lightened(0.3))
 	if map.reach.has(id) and map.apparent() < 70.0:
@@ -173,6 +175,26 @@ func _draw_site(p: Vector2, site: Dictionary) -> void:
 	var drops: int = int(site.get("water", 0))
 	for k in drops:
 		draw_circle(p + Vector2((float(k) - float(drops - 1) / 2.0) * 7.0, 20.0), 2.6, Color("63b3ed"))
+
+
+## Dono do sítio: anel na cor dele; quadrado é fábrica, bolinha é colônia. Esgotado leva um X.
+func _draw_mark(p: Vector2, m: Dictionary) -> void:
+	var c: Color = m["color"]
+	if c.a == 0.0:
+		for d: Vector2 in [Vector2(1, 1), Vector2(1, -1)]:
+			draw_line(p - d * 11.0, p + d * 11.0, Color(0.02, 0.03, 0.06, 0.8), 6.0, true)
+			draw_line(p - d * 11.0, p + d * 11.0, Color("c3ccda"), 3.0, true)
+		return
+	draw_arc(p, 20.0, 0.0, TAU, 32, Color(0.02, 0.03, 0.06, 0.8), 7.0, true)
+	draw_arc(p, 20.0, 0.0, TAU, 32, c, 4.0, true)
+	if m["factory"]:
+		var r := Rect2(p + Vector2(9, -27), Vector2(17, 14))
+		draw_rect(r.grow(2.0), Color(0.02, 0.03, 0.06, 0.9))
+		draw_rect(r, c)
+		draw_rect(Rect2(r.position + Vector2(3, -8), Vector2(4, 8)), c)
+	if m["colony"]:
+		draw_circle(p + Vector2(-17, -18), 8.0, Color(0.02, 0.03, 0.06, 0.9))
+		draw_circle(p + Vector2(-17, -18), 6.0, c)
 
 
 func _text(center: Vector2, text: String, size: int, color: Color, width: float) -> void:

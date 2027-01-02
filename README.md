@@ -10,13 +10,13 @@
 
 [![testes e página](https://github.com/tassiolucas/heliocene/actions/workflows/pagina.yml/badge.svg)](https://github.com/tassiolucas/heliocene/actions/workflows/pagina.yml)
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
-![versão 0.12](https://img.shields.io/badge/vers%C3%A3o-0.12-7df9c4)
+![versão 0.14](https://img.shields.io/badge/vers%C3%A3o-0.14-7df9c4)
 
 ### [▶ Jogar no navegador](https://tassiolucas.github.io/heliocene/)
 
 </div>
 
-Esta é a versão 0.12: a Corrida a Marte guiada, o hangar onde a nave 3D muda com cada peça montada e as regras de voo sobre um mapa 3D do Sistema Solar, com o Sol no centro. Funciona no computador e no celular, em pé ou deitado: um dedo move o mapa, dois dedos aproximam e giram.
+Esta é a versão 0.14: o jogo completo contra robôs, a Corrida a Marte guiada, o hangar onde a nave 3D muda com cada peça montada e as regras de voo sobre um mapa 3D do Sistema Solar, com o Sol no centro. Funciona no computador e no celular, em pé ou deitado: um dedo move o mapa, dois dedos aproximam e giram.
 
 ![Protótipo de voo](docs/captura.png)
 
@@ -31,12 +31,14 @@ Esta é a versão 0.12: a Corrida a Marte guiada, o hangar onde a nave 3D muda c
 - **Salvar e carregar**, com semente de dados gravada.
 - **386 verificações automáticas** das regras, sem interface.
 
+- **Jogo completo**, de 1 a 5 jogadores no mesmo aparelho, sem internet: leilão e venda de patentes, prospecção, território, fábricas, peças fabricadas no espaço, colônias, glórias, ciclo do Sol, acontecimentos e pontos.
+- **Cinco estilos de robô** (industrial, negociante, explorador, corsário e prudente), em três níveis. Eles dão lances, propõem e respondem a trocas, tomam território e lembram de quem os prejudicou.
 - Corrida de 1 a 4 jogadores: seis destinos, robôs em três níveis, amigos no mesmo aparelho ou em aparelhos diferentes com um código de sala.
 - Viagem orbital animada: órbita de espera, queima, elipse de transferência com os mundos em movimento e captura, com velocidade e distância de verdade.
 - Partida, chegada e pouso em 3D, com os mundos em escala perto da nave. Painéis que se abrem, pernas com amortecedor, paraquedas e fumaça simulados.
 - Extração de água, lançamento da Terra e encaixe de peças no hangar, também animados.
 - Guia na tela: cartões que explicam e uma seta que mostra onde tocar; um cartão calcula o que falta para voltar à Terra.
-- 25 cartas de tecnologia ilustradas, em sete tipos: aparecem no hangar e no guia, e a coleção completa abre em "Cartas", no menu. Nove já entram nas partidas.
+- 25 cartas de tecnologia ilustradas, em sete tipos: aparecem no hangar e no guia, e a coleção completa abre em "Cartas", no menu. Todas entram no jogo completo.
 - Três artes para todas as cartas (guache, neon e gravura de patente), com escolha em "Opções". Os menus e painéis acompanham a arte escolhida.
 - Partidas salvas sozinhas no aparelho, com "Continuar" no menu; opções de cenas, ritmo, tamanho e qualidade.
 
@@ -63,7 +65,7 @@ godot --headless --path . -s tests/run_tests.gd
 
 O mesmo roda no GitHub Actions (`.github/workflows/pagina.yml`), que também publica a página a cada push na `main`.
 
-`tests/cenas.gd` roda todas as cenas em todos os mundos. `tests/guia.gd` joga a missão guiada tocando só onde a seta aponta. `tests/arte.gd` troca a arte no meio da partida. `tests/robos.gd` joga partidas inteiras entre robôs em cada destino.
+`tests/cenas.gd` roda todas as cenas em todos os mundos. `tests/guia.gd` joga a missão guiada tocando só onde a seta aponta. `tests/arte.gd` troca a arte no meio da partida. `tests/regras_industria.gd` confere as regras do jogo completo, `tests/industria.gd` joga partidas entre os cinco estilos e `tests/completo.gd` joga apertando os botões da interface. `tests/robos.gd` joga partidas inteiras entre robôs em cada destino.
 
 ## Mapa
 

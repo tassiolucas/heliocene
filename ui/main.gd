@@ -21,6 +21,8 @@ var transfer: TransferScene
 var coach: Coach
 var busy := false                # uma cena está passando ou um robô está jogando
 var menu: Menu
+var mesa: Mesa                   # janelas do jogo completo
+var rodada: Rodada               # quem conduz a vez no jogo completo
 var rede: Rede
 var my_seat := 0                 # meu lugar na sala
 var resuming := false            # a sala vai continuar uma partida salva
@@ -68,6 +70,7 @@ func _ready() -> void:
 	_layer.add_child(root)
 	transfer = TransferScene.new()
 	root.add_child(transfer)
+	rodada = Rodada.new(self)
 	hud = Hud.new()
 	root.add_child(hud)
 	hud.setup(self)
@@ -88,6 +91,9 @@ func _ready() -> void:
 	coach = Coach.new()
 	root.add_child(coach)
 	coach.setup(self)
+	mesa = Mesa.new()
+	root.add_child(mesa)
+	mesa.setup(self)
 	menu = Menu.new()
 	root.add_child(menu)
 	menu.setup(self)
@@ -149,6 +155,7 @@ func _on_resized() -> void:
 	map_view.set_density(dense)
 	hud.arrange.call_deferred()
 	hangar.arrange.call_deferred()
+	mesa.arrange.call_deferred()
 	menu.arrange.call_deferred()
 
 
@@ -175,6 +182,11 @@ func can_act() -> bool:
 	return not busy and not state.over and state.current == seat() and player().kind == "humano"
 
 
+## É uma partida do jogo completo, com leilões e fábricas?
+func complete() -> bool:
+	return state != null and Industry.on(state)
+
+
 ## Este aparelho move os robôs? Sozinho, sim; na sala, só quem a criou.
 func is_table() -> bool:
 	return not rede.ativa or rede.mesa
@@ -195,9 +207,11 @@ func _restyle() -> void:
 	hud = _swap(hud, Hud.new(), ["visible", "log_lines"])
 	hangar = _swap(hangar, Hangar.new(), ["visible", "tab"])
 	coach = _swap(coach, Coach.new(), ["enabled", "_cards", "_total", "_seen_step"])
-	menu = _swap(menu, Menu.new(), ["visible", "page", "goal", "rivals", "seats", "water", "limit", "typed", "notice", "status", "pass_action", "card", "kind"])
+	menu = _swap(menu, Menu.new(), ["visible", "page", "goal", "rivals", "seats", "water", "limit", "typed", "notice", "status", "pass_action", "card", "kind", "table"])
+	mesa = _swap(mesa, Mesa.new(), [])
 	hud.arrange()
 	hangar.arrange()
+	mesa.arrange()
 	menu.arrange()
 	refresh()
 	await get_tree().process_frame
@@ -248,6 +262,9 @@ func _reset_table() -> void:
 			_last_human = i
 	_inbox.clear()
 	_pumping = false
+	mesa.close()
+	hangar.picked.clear()
+	rodada.line = ""
 	hud.panel_kind = ""
 	hud.clear_log()
 	coach.reset()
@@ -257,7 +274,7 @@ func _reset_table() -> void:
 
 
 func restart() -> void:
-	if state.scenario == "corrida":
+	if state.scenario == "corrida" or complete():
 		rematch()
 	else:
 		start_guided(state.scenario)
@@ -288,6 +305,7 @@ func go_to_menu() -> void:
 	_save()
 	epoch += 1
 	busy = false
+	mesa.close()
 	for c: Cine in [space, ground]:
 		c.skip_all = true
 		c.clock = 999.0
@@ -314,6 +332,17 @@ func start_match(cfg: Dictionary) -> void:
 	_begin()
 
 
+## Partida do jogo completo: leilões, fábricas e rivais com estilo próprio.
+func start_complete(cfg: Dictionary) -> void:
+	save_id = Partidas.novo_id()
+	title = "Jogo completo"
+	var seed_value: int = randi()
+	state = Industry.new_match(db, cfg, seed_value)
+	rng = SeededRng.new(seed_value)
+	state.rng_state = rng.state
+	_begin()
+
+
 ## Começa ou retoma a partida que está em `state`.
 func _begin() -> void:
 	_reset_table()
@@ -324,6 +353,11 @@ func _begin() -> void:
 
 
 func rematch() -> void:
+	if complete():
+		var seats: Array = state.players.map(func(p: PlayerState) -> Dictionary: return {"name": p.name, "kind": p.kind, "level": p.level, "style": p.style})
+		seats.push_back(seats.pop_front())
+		start_complete({"water": menu.table["water"], "limit": state.limit, "players": seats})
+		return
 	var list: Array = state.players.map(func(p: PlayerState) -> Dictionary: return {"name": p.name, "kind": p.kind, "level": p.level})
 	list.push_back(list.pop_front())   # quem começou por primeiro agora joga por último
 	start_match({"goal": state.goal, "water": menu.water, "limit": state.limit, "players": list})
@@ -357,7 +391,7 @@ func load_game(id: String) -> void:
 
 ## Confere um estado vindo de arquivo ou de outro aparelho antes de usá-lo.
 func safe_state(d: Dictionary) -> GameState:
-	if not (d.get("players") is Array) or (d["players"] as Array).is_empty() or (d["players"] as Array).size() > 4:
+	if not (d.get("players") is Array) or (d["players"] as Array).is_empty() or (d["players"] as Array).size() > (5 if str(d.get("scenario", "")) == "industria" else 4):
 		return null
 	for p: Variant in d["players"]:
 		if not (p is Dictionary) or not (p.get("stacks") is Array):
@@ -379,6 +413,8 @@ func safe_state(d: Dictionary) -> GameState:
 		return null
 	if str(d["scenario"]) == "corrida" and not Race.goals(db).has(str(d.get("goal", ""))):
 		return null
+	if str(d["scenario"]) == "industria" and not _safe_industry(d):
+		return null
 	var out := GameState.from_dict(d)
 	out.current = clampi(out.current, 0, out.players.size() - 1)
 	for p in out.players:
@@ -387,10 +423,46 @@ func safe_state(d: Dictionary) -> GameState:
 	return out
 
 
+## Os campos do jogo completo só podem falar de sítios, patentes e jogadores que existem.
+func _safe_industry(d: Dictionary) -> bool:
+	var n: int = (d["players"] as Array).size()
+	var seat_ok := func(v: Variant) -> bool: return (v is int or v is float) and int(v) >= 0 and int(v) < n
+	if not (d.get("sites") is Dictionary) or not (d.get("decks") is Dictionary) or not (d.get("auction") is Dictionary) or not (d.get("cuts") is Array):
+		return false
+	for id: Variant in d["sites"]:
+		var s: Variant = d["sites"][id]
+		if not db.map.nodes.has(str(id)) or not db.map.is_site(str(id)) or not (s is Dictionary) or not (s.has("factory") and s.has("colony")):
+			return false
+		if not seat_ok.call(s.get("owner")) and int(s.get("owner", -9)) != -1:
+			return false
+	for kind: Variant in Industry.KINDS:
+		if not (d["decks"].get(kind) is Array):
+			return false
+		for t: Variant in d["decks"][kind]:
+			if not db.techs.has(str(t)):
+				return false
+	if not d["cuts"].all(seat_ok):
+		return false
+	var a: Dictionary = d["auction"]
+	if not a.is_empty():
+		if not db.techs.has(str(a.get("card", ""))) or not (a.get("inside") is Array) or not a["inside"].all(seat_ok) \
+				or not seat_ok.call(a.get("starter")) or not seat_ok.call(a.get("leader")) or int(a.get("high", -1)) < 0 or int(a.get("at", -1)) < 0:
+			return false
+	for p: Dictionary in d["players"]:
+		if str(p.get("faction", "")) != "" and Industry.faction(db, str(p["faction"])).is_empty():
+			return false
+		if not IndustryBot.LOOKS.has(str(p.get("style", ""))) and (str(p.get("style", "")) != "" or str(p.get("kind", "")) == "robo"):
+			return false
+	return true
+
+
 # ------------------------------------------------------------------ vez de jogar
 ## Decide o que acontece agora: robô, troca de mãos, fim ou a minha vez.
 func _after_turn(first: bool = false) -> void:
 	refresh()
+	if complete():
+		rodada.after_turn(first)
+		return
 	if state.scenario != "corrida":
 		return
 	if state.over:
@@ -455,7 +527,7 @@ func _bot_turn() -> void:
 func _commit(who: int, events: Array[Dictionary], quiet: bool = false, flight: Dictionary = {}) -> Array[Dictionary]:
 	var extra: Array[Dictionary] = Race.after(db, state, who, events)
 	state.rng_state = rng.state
-	if state.scenario == "corrida" and state.history.size() > 60:
+	if (state.scenario == "corrida" or complete()) and state.history.size() > 60:
 		state.history = state.history.slice(-60)
 	if rede.ativa:
 		rede.enviar({"t": "jogada", "de": who, "estado": state.to_dict(), "eventos": [] if quiet else events + extra, "voo": flight})
@@ -866,12 +938,24 @@ func refresh() -> void:
 	map_view.reach = reach
 	map_view.selected = selected
 	map_view.base_node = player().base().node
+	_mark_sites()
 	_show_fleet(seat())
 	Mission.advance(db, state, selected)
 	hud.refresh()
 	if hangar.visible:
 		hangar.refresh()
 	map_view.refresh()
+
+
+## Diz ao mapa de quem é cada sítio no jogo completo.
+func _mark_sites() -> void:
+	map_view.site_marks.clear()
+	if not complete():
+		return
+	for id: String in state.sites:
+		var s: Dictionary = state.sites[id]
+		var who: int = int(s["owner"])
+		map_view.site_marks[id] = {"color": Color.TRANSPARENT if who < 0 else Menu.CORES[who], "factory": bool(s["factory"]), "colony": bool(s["colony"])}
 
 
 ## Põe no mapa a nave de `lead` em destaque e as outras em volta.
@@ -890,6 +974,9 @@ func _show_fleet(lead: int) -> void:
 # ------------------------------------------------------------------ ações
 ## Conta os acontecimentos. Dos rivais, só o que importa para a corrida.
 func _say(events: Array[Dictionary], who: int = -1) -> void:
+	if complete():
+		rodada.say(events, who)
+		return
 	var mine: bool = who < 0 or who == seat()
 	for ev in events:
 		if mine or str(ev["t"]) in ["amostra", "entrega", "completou"]:
@@ -939,7 +1026,7 @@ func fly(which: int) -> void:
 		return
 	var e: int = epoch
 	var leg: Flight.Leg = options[which]
-	var use_margin: bool = safety and player().water >= int(db.rules.get("safety_cost", 4)) * leg.risks
+	var use_margin: bool = safety and player().water >= Industry.safety_cost(db, state, seat()) * leg.risks
 	selected = ""
 	busy = true
 	await _launch(seat(), engine, afterburn, leg, use_margin)
@@ -961,6 +1048,7 @@ func _launch(who: int, module: int, boost_: bool, leg: Flight.Leg, margin: bool)
 	var path: Array = leg.path().map(func(l: Flight.Leg) -> Dictionary:
 		return {"node": l.node, "edge_in": l.edge_in, "notes": l.notes.map(func(n: Dictionary) -> String: return str(n["t"]))})
 	var events: Array[Dictionary] = Flight.fly(db, state, stack, module, boost_, leg, rng, margin)
+	events.append_array(Industry.after_flight(db, state, who, events, rng))
 	var extra: Array[Dictionary] = _commit(who, events, false, {"path": path, "antes": before})
 	await _animate(who, path, events, before)
 	if e != epoch:
@@ -1129,7 +1217,12 @@ func on_end_year() -> void:
 	if not can_act():
 		return
 	var who: int = seat()
-	_commit(who, GameRules.end_turn(db, state), state.players.size() > 1)
+	if complete():
+		hud.panel_kind = ""
+		selected = ""
+		_commit(who, Industry.end_turn(db, state, rng))
+	else:
+		_commit(who, GameRules.end_turn(db, state), state.players.size() > 1)
 	_after_turn()
 
 
@@ -1235,6 +1328,10 @@ func _apply_cli() -> void:
 			map_view.go_to(arg.trim_prefix("--view="), false)
 		elif arg == "--hangar":
 			toggle_hangar()
+		elif arg.begins_with("--aba="):
+			hangar.tab = arg.trim_prefix("--aba=")
+			hangar.picked = player().hand.slice(0, 1)
+			hangar.refresh()
 		elif arg.begins_with("--cena="):   # --cena=tipo,espaço,segundos[,paraquedas][,aero]
 			var c: PackedStringArray = arg.trim_prefix("--cena=").split(",")
 			var ids: PackedStringArray = []
@@ -1269,6 +1366,29 @@ func _apply_cli() -> void:
 				Turn.play_bot(db, state, rng)
 			state.players[0].kind = "humano"
 			_after_turn(true)
+		elif arg.begins_with("--completo="):   # --completo=ano,rivais,semente: robôs jogam até lá
+			var c: PackedStringArray = arg.trim_prefix("--completo=").split(",")
+			menu.table["rivals"] = range(int(c[1])).map(func(_i: int) -> Dictionary: return {"level": 1, "style": ""})
+			var cfg: Dictionary = menu.complete_config()
+			state = Industry.new_match(db, cfg, int(c[2]))
+			rng = SeededRng.new(int(c[2]))
+			state.players[0].kind = "robo"
+			state.players[0].style = "industrial"
+			while state.year < int(c[0]) and not state.over:
+				IndustryBot.play(db, state, rng)
+			state.players[0].kind = "humano"
+			state.players[0].style = ""
+			_begin()
+		elif arg.begins_with("--janela="):   # leilao, proposta, troca, corte
+			match arg.trim_prefix("--janela="):
+				"leilao":
+					rodada.auction("propulsor")
+				"proposta":
+					mesa.ask_offer({"from": 1, "to": 0, "give": {"water": 3}, "take": {"cards": player().hand.slice(0, 1)}}, "")
+				"troca":
+					rodada.negotiate(1)
+				"corte":
+					mesa.ask_cut(0)
 		elif arg.begins_with("--panel="):
 			hud.open(arg.trim_prefix("--panel="))
 		elif arg.begins_with("--shot="):

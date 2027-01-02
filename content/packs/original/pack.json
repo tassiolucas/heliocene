@@ -463,6 +463,31 @@
  },
  "tips": [
   {
+   "id": "industria",
+   "when": "industria",
+   "cards": [
+    {
+     "title": "O jogo completo",
+     "text": "Ganha quem tiver mais pontos no último ano. O que mais rende é [b]fábrica[/b] em outro mundo."
+    },
+    {
+     "title": "Uma operação por ano",
+     "text": "Leilão, lançamento, prospecção, fábrica, venda ou renda: [b]uma só[/b]. Voar, montar a nave e negociar não contam.",
+     "target": "income"
+    },
+    {
+     "title": "Seu conselheiro",
+     "text": "Este cartão diz o próximo passo que faz sentido. Você pode seguir ou não.",
+     "target": "missao"
+    },
+    {
+     "title": "Os rivais",
+     "text": "Aqui ficam os pontos, o que cada um tem na mão e o botão para [b]negociar[/b].",
+     "target": "placar"
+    }
+   ]
+  },
+  {
    "id": "corrida",
    "when": "corrida",
    "cards": [

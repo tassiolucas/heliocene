@@ -93,6 +93,11 @@ func show_ship(db: ContentDB, ship: StackState) -> void:
 	build(db, ids, tanks_for(water + ship.cargo_tanks))
 
 
+## Peça 3D que representa uma tecnologia; as que não têm a sua usam a de uma parente.
+static func model_of(db: ContentDB, id: String) -> String:
+	return str(db.tech(id).get("model", id))
+
+
 func build(db: ContentDB, tech_ids: PackedStringArray, tanks: int) -> void:
 	var key := "%s|%d" % [",".join(tech_ids), tanks]
 	if key == _key:
@@ -109,7 +114,8 @@ func build(db: ContentDB, tech_ids: PackedStringArray, tanks: int) -> void:
 	_folds.clear()
 	_open = 1.0
 	var by_type := {"tripulacao": [], "carga": [], "gerador": [], "propulsor": [], "vela": []}
-	for id in tech_ids:
+	for tech_id in tech_ids:
+		var id: String = model_of(db, tech_id)
 		var kind: String = str(db.tech(id).get("type", "carga"))
 		if id == "vela_fotonica":
 			kind = "vela"

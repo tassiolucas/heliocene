@@ -136,6 +136,8 @@ func _happens(when: String) -> bool:
 	match when:
 		"corrida":
 			return game.state.scenario == "corrida"
+		"industria":
+			return game.complete()
 		"livre":
 			return game.state.scenario == "voo_livre"
 		"sitio":
