@@ -181,6 +181,7 @@ static func button(text: String, icon_id: String, action: Callable, kind: String
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	if action.is_valid():
 		b.pressed.connect(action)
+	b.pressed.connect(Som.toca.bind("toque"))
 	b.button_down.connect(squeeze.bind(b, 0.95))
 	b.button_up.connect(squeeze.bind(b, 1.0))
 	return b

@@ -11,6 +11,7 @@
 - **Mapas de perto dos mundos** (`assets/mundos/perto_*`): [Solar System Scope](https://www.solarsystemscope.com/textures/), licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reduzidos. O de Ceres é fictício, segundo os próprios autores.
 - **Solos e rochas dos pousos** (`assets/solo/`): texturas e rochas do [Poly Haven](https://polyhaven.com) (CC0). O relevo é gerado por `tools/terrenos.py` e não reproduz os lugares reais.
 - **Céu das cenas de voo** (`assets/cenas/`): imagem gerada para o projeto com FLUX.2 klein 4B (Apache-2.0). É uma ilustração.
+- **Músicas, efeitos e sons ambientes** (`assets/musicas/`, `assets/sons/`, `web/musica_*.mp3`): gerados para o projeto no [ElevenLabs](https://elevenlabs.io) (Music v2.5 e Sound Effects v3) e preparados por `tools/som.py`.
 - **Fonte:** [Exo 2](https://github.com/googlefonts/Exo-2.0), licença SIL OFL (`assets/fontes/OFL.txt`).
 
 O uso deste material não significa endosso da NASA. As imagens são preparadas por `tools/mundos.py`.

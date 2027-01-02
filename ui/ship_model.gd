@@ -237,6 +237,7 @@ func burn(engine_id: String, power: float, room: float = 999.0) -> void:
 
 ## Jatinhos de manobra, usados enquanto a nave gira.
 func thrusters(power: float) -> void:
+	Som.gatilho("jato", power > 0.5)
 	for m in _rcs:
 		m.set_shader_parameter("forca", power)
 		(m.get_meta("miolo") as ShaderMaterial).set_shader_parameter("forca", power)

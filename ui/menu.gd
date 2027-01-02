@@ -500,6 +500,8 @@ func _option(title_: String, key: String, items: Array) -> void:
 func _page_options() -> void:
 	_head("Opções", "inicio")
 	_name_row()
+	_option("MÚSICA", "musica", ["Desligada", "Baixa", "Média", "Alta"])
+	_option("EFEITOS SONOROS", "efeitos", ["Desligados", "Baixos", "Médios", "Altos"])
 	_option("CENAS DE VOO", "cenas", ["De todos", "Só minhas", "Nenhuma"])
 	_option("ROBÔS", "ritmo", ["Com calma", "Normal", "Rápidos"])
 	_option("TAMANHO DA INTERFACE", "texto", ["Menor", "Padrão", "Maior"])

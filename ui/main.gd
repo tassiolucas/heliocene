@@ -72,6 +72,7 @@ func _ready() -> void:
 	ground = GroundScene.new()
 	root.add_child(ground)
 	Partidas.ler_opcoes()
+	add_child(Som.new())
 	rede = Rede.new()
 	add_child(rede)
 	rede.sala_aberta.connect(_on_room_open)
@@ -176,6 +177,7 @@ func is_table() -> bool:
 
 func apply_options() -> void:
 	map_view.use_quality(int(Partidas.opcoes["qualidade"]))
+	Som.volumes()
 	_on_resized()
 
 
@@ -237,9 +239,11 @@ func _open_menu(page: String) -> void:
 	map_view.set_rivals([])
 	map_view.go_to("sistema" if page == "inicio" else "corrida")
 	menu.show_page(page)
+	Som.musica("menu")
 
 
 func _enter_table() -> void:
+	Som.musica("mapa")
 	menu.visible = false
 	map_view.drift = false
 	map_view._owner = -1
@@ -360,6 +364,7 @@ func _after_turn(first: bool = false) -> void:
 	if state.over:
 		_save()
 		menu.show_page("fim")
+		Som.musica("vitoria")
 		return
 	var who: int = state.current
 	var p: PlayerState = state.players[who]
@@ -369,7 +374,7 @@ func _after_turn(first: bool = false) -> void:
 		return
 	if rede.ativa:
 		if who == my_seat and not first:
-			hud.toast("Sua vez: ano %d." % state.year)
+			hud.toast("Sua vez: ano %d." % state.year, false, "sua_vez")
 		return
 	var people: int = state.players.filter(func(q: PlayerState) -> bool: return q.kind == "humano").size()
 	if people > 1 and (first or who != _last_human):
@@ -378,7 +383,7 @@ func _after_turn(first: bool = false) -> void:
 		menu.ask_pass(who, refresh)
 	elif not first:
 		_last_human = who
-		hud.toast("Sua vez: ano %d." % state.year)
+		hud.toast("Sua vez: ano %d." % state.year, false, "sua_vez")
 
 
 func _bot_turn() -> void:
@@ -878,6 +883,7 @@ func _do(v: Verdict, action: Callable, quiet: bool = false) -> void:
 
 
 func toggle_hangar() -> void:
+	Som.toca("painel")
 	hangar.visible = not hangar.visible
 	map_view.paused = hangar.visible
 	hud.visible = true
@@ -952,6 +958,8 @@ func _animate(who: int, path: Array, events: Array[Dictionary], before: Dictiona
 		return
 	var mine: bool = who == seat()
 	var full: bool = mine or scenes == 0
+	if full:
+		Som.musica("viagem")
 	var e: int = epoch
 	map_view.cinema = true
 	if full:
@@ -991,6 +999,7 @@ func _animate(who: int, path: Array, events: Array[Dictionary], before: Dictiona
 		return
 	map_view.cinema = false
 	hud.visible = true
+	Som.musica("mapa")
 	if not mine:   # o mapa volta para a minha nave, ou para casa
 		map_view.center_on(ship().node if not ship().modules.is_empty() else db.map.home, 13.0)
 
@@ -1070,6 +1079,8 @@ func _show_work(kind: String, tanks: int, node: Dictionary, caption: String, opt
 
 
 func on_income() -> void:
+	if can_act() and GameRules.check_income(state).ok:
+		Som.toca("ganho")
 	_do(GameRules.check_income(state), func() -> Array[Dictionary]: return GameRules.income(db, state))
 
 
@@ -1099,10 +1110,14 @@ func on_end_year() -> void:
 
 # Abastecer não gera aviso: o medidor e a reserva de água já mostram.
 func on_load() -> void:
+	if can_act() and GameRules.check_load_fuel(db, state, ship(), 1).ok:
+		Som.toca("agua")
 	_do(GameRules.check_load_fuel(db, state, ship(), 1), func() -> Array[Dictionary]: return GameRules.load_fuel(db, state, ship(), 1), true)
 
 
 func on_unload() -> void:
+	if can_act() and GameRules.check_unload_fuel(db, state, ship(), 1).ok:
+		Som.toca("agua")
 	_do(GameRules.check_unload_fuel(db, state, ship(), 1), func() -> Array[Dictionary]: return GameRules.unload_fuel(db, state, ship(), 1), true)
 
 
@@ -1128,6 +1143,8 @@ func on_jettison() -> void:
 func on_transfer(from: StackState, to: StackState, index: int) -> void:
 	var before: int = burns_paid(engine)
 	var motor: String = engine_name()
+	if can_act() and GameRules.check_transfer(db, from, to, index).ok:
+		Som.toca("encaixe")
 	_do(GameRules.check_transfer(db, from, to, index), func() -> Array[Dictionary]: return GameRules.transfer(db, state, from, to, index), true)
 	hangar.explain_burns(before, burns_paid(engine), Flight.fuel_mass(db, ship()), motor == engine_name())
 

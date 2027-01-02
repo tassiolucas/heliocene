@@ -43,6 +43,12 @@ func _init() -> void:
 			ground.play("extrair", db, PackedStringArray(ids + ["robo_minerador"] if ids.size() > 1 else ids), 1, ids[-1], place, "", {"pecas": ids + ["robo_minerador"] if ids.size() > 1 else ids, "ganho": 5, "depois": 4})
 			_run(ground, "extração em %s" % body)
 			count += 2
+	for id: String in Som.MESA:
+		_check(Som.existe(id), "falta o som %s" % id)
+	for id: String in Som.MUSICAS:
+		_check(FileAccess.file_exists("res://web/musica_%s.mp3" % id), "falta a música da web %s" % id)
+	for arq in DirAccess.get_files_at("res://assets/sons"):
+		_check(arq.ends_with(".import") or Som.MESA.has(arq.get_basename()), "som sem volume definido: %s" % arq)
 	ground.play("lancar", db, PackedStringArray(), 0, "", {"body": "terra", "node": "terra_leo"}, "")
 	_run(ground, "lançamento")
 	print("cenas: %d" % count)

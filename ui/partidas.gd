@@ -6,7 +6,8 @@ const OPCOES := "user://opcoes.cfg"
 const MAXIMO := 20
 
 ## cenas: 0 todas, 1 só as minhas, 2 nenhuma. qualidade: 0 automática, 1 alta, 2 leve.
-static var opcoes := {"nome": "Você", "cenas": 1, "qualidade": 0, "ritmo": 1, "texto": 1, "margem": false, "dicas": true, "vistas": ""}
+## musica e efeitos: 0 desligado, 1 baixo, 2 médio, 3 alto.
+static var opcoes := {"nome": "Você", "cenas": 1, "qualidade": 0, "ritmo": 1, "texto": 1, "margem": false, "dicas": true, "vistas": "", "musica": 2, "efeitos": 2}
 
 
 ## O Godot põe user:// numa pasta com o nome do projeto. Na primeira abertura com o
