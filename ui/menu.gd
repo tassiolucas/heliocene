@@ -26,6 +26,7 @@ var _box: VBoxContainer
 var _wide := 520.0
 var card := ""                          # carta aberta na coleção
 var kind := ""                          # tipo escolhido na coleção; vazio mostra todos
+var _answer: JavaScriptObject           # resposta da caixa de nome; viva enquanto ela está aberta
 var _ask := ""                          # partida esperando confirmação para apagar
 
 
@@ -416,13 +417,16 @@ static func clean_name(text: String) -> String:
 	return out
 
 
-## Pede um nome. No navegador usa a caixa do próprio sistema, que abre o teclado.
+## Pede um nome. No navegador usa uma caixa da página, que abre o teclado do aparelho.
 func _rename(old: String, done: Callable) -> void:
 	if OS.has_feature("web"):
-		var typed_: String = clean_name(str(JavaScriptBridge.get_interface("HelioRede").perguntar("Nome do jogador", old)))
-		if typed_ != "":
-			done.call(typed_)
-		show_page(page)
+		_answer = JavaScriptBridge.create_callback(func(a: Array) -> void:
+			var typed_: String = clean_name(str(a[0]))
+			if typed_ != "":
+				done.call(typed_)
+			if visible:
+				show_page(page))
+		JavaScriptBridge.get_interface("HelioRede").perguntar("Nome do jogador", old, _answer)
 		return
 	var edit := LineEdit.new()
 	edit.text = old

@@ -2,14 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#05070f">
 <title>$GODOT_PROJECT_NAME</title>
 <link rel="preload" href="exo2.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face { font-family: "Exo 2"; src: url(exo2.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
 html, body, #canvas { margin: 0; padding: 0; border: 0; }
-body { color: #fff; background: #05070f; overflow: hidden; touch-action: none; }
+body { color: #fff; background: #05070f; overflow: hidden; }
+#canvas, #abertura { touch-action: none; }
 #canvas { display: block; }
 #canvas:focus { outline: none; }
 #abertura {
@@ -20,7 +21,7 @@ body { color: #fff; background: #05070f; overflow: hidden; touch-action: none; }
 	font: 500 16px/1.4 "Exo 2", system-ui, sans-serif;
 	user-select: none; -webkit-user-select: none; transition: opacity .7s ease;
 }
-#abertura.fim { opacity: 0; pointer-events: none; }
+#abertura.fim { opacity: 0; }   /* segue recebendo toques até sumir: o toque que começa o jogo não aperta o menu */
 #abertura > * { position: relative; }
 #cena { position: absolute; inset: 0; width: 100%; height: 100%; }
 h1 { margin: 0; font-weight: 800; font-size: clamp(36px, min(11vw, 13vh), 76px); line-height: 1; letter-spacing: .02em; }
@@ -36,6 +37,8 @@ h1 { margin: 0; font-weight: 800; font-size: clamp(36px, min(11vw, 13vh), 76px);
 #erro p { margin: 0 0 14px; }
 #erro small { display: block; color: #aab8d6; margin-bottom: 14px; overflow-wrap: anywhere; }
 #erro button { font: 700 17px "Exo 2", system-ui, sans-serif; min-height: 48px; padding: 0 28px; border: 0; border-radius: 12px; background: #5fe0c0; color: #06201a; }
+#ampliada { position: fixed; inset: 0; z-index: 4; background: rgba(3,5,12,.8); touch-action: auto; }
+#ampliada p { position: absolute; margin: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; font: 600 20px/1.4 "Exo 2", system-ui, sans-serif; }
 @media (max-height: 460px) { #abertura { padding-top: 14px; padding-bottom: 12px; } #dica { min-height: 1.4em; margin-top: 2px; font-size: 15px; } #estado { max-width: 700px; } }
 </style>
 $GODOT_HEAD_INCLUDE
@@ -55,6 +58,79 @@ $GODOT_HEAD_INCLUDE
 	</div>
 </div>
 <noscript>O jogo precisa do JavaScript ligado no navegador.</noscript>
+<script>
+// Zoom da página. O Safari ignora user-scalable=no e, com a página ampliada, diz que a
+// janela encolheu (innerWidth); o Godot encolhia a tela do jogo junto. Aqui o gesto fica
+// com o mapa, o tamanho informado é sempre o da página inteira e um zoom que escape é desfeito;
+// se o navegador não deixar, um aviso cobre o jogo e devolve a pinça à pessoa.
+(function () {
+	const vista = window.visualViewport, meta = document.querySelector('meta[name=viewport]'), normal = meta.content;
+	const nativo = {};
+	for (const k of ['innerWidth', 'innerHeight']) {
+		const d = Object.getOwnPropertyDescriptor(window, k) || Object.getOwnPropertyDescriptor(Window.prototype, k);
+		nativo[k] = () => d.get.call(window);
+	}
+	const ampliada = () => !!vista && Math.abs(vista.scale - 1) > 0.01;
+	let base = null;
+	function inteira() {
+		if (!ampliada()) base = [nativo.innerWidth(), nativo.innerHeight()];
+		else {   // ampliada: vale a última medida normal, a não ser que o aparelho tenha girado
+			const l = Math.round(vista.width * vista.scale);
+			if (!base || Math.abs(l - base[0]) > base[0] * 0.03) base = [l, Math.round(vista.height * vista.scale)];
+		}
+		return base;
+	}
+	inteira();
+	Object.defineProperty(window, 'innerWidth', {configurable: true, get: () => inteira()[0]});
+	Object.defineProperty(window, 'innerHeight', {configurable: true, get: () => inteira()[1]});
+
+	let dedos = 0, escala = 1, relogio = 0, aviso = null;
+	const nao = (e) => { if (e.cancelable) e.preventDefault(); };
+	const firme = {passive: false, capture: true};
+	for (const n of ['touchstart', 'touchend', 'touchcancel']) window.addEventListener(n, (e) => { dedos = e.touches.length; if (!dedos) desfazer(); }, {passive: true, capture: true});
+	window.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && !aviso) nao(e); }, firme);
+	window.addEventListener('dblclick', nao, firme);
+	window.addEventListener('wheel', (e) => { if (e.ctrlKey && !aviso) nao(e); }, firme);
+	// Pinça no trackpad do iPad ou do Mac: vem sem dedos na tela e vira a roda do mouse no mapa.
+	window.addEventListener('gesturestart', (e) => { if (!aviso) nao(e); escala = 1; }, firme);
+	window.addEventListener('gestureend', nao, firme);
+	window.addEventListener('gesturechange', (e) => {
+		if (aviso) return;
+		nao(e);
+		if (dedos || e.target.id !== 'canvas') return;
+		for (let i = 0; i < 8 && Math.abs(Math.log(e.scale / escala)) >= Math.log(1.12); i++) {
+			const perto = e.scale > escala;
+			escala *= perto ? 1.12 : 1 / 1.12;
+			e.target.dispatchEvent(new WheelEvent('wheel', {deltaY: perto ? -100 : 100, clientX: e.clientX, clientY: e.clientY, bubbles: true, cancelable: true}));
+		}
+	}, firme);
+
+	function desfazer() {
+		clearTimeout(relogio);
+		if (!ampliada()) {
+			if (aviso) { aviso.remove(); aviso = null; }
+			return;
+		}
+		if (aviso) return;
+		relogio = setTimeout(() => {
+			if (dedos || !ampliada()) return;
+			meta.content = normal + ', maximum-scale=1.0';
+			setTimeout(() => { meta.content = normal; window.scrollTo(0, 0); }, 100);
+			relogio = setTimeout(avisar, 500);
+		}, 200);
+	}
+	function avisar() {
+		if (dedos || aviso || !ampliada()) return;
+		const v = vista;
+		aviso = document.createElement('div');
+		aviso.id = 'ampliada';
+		aviso.innerHTML = '<p>A página ficou ampliada. Junte dois dedos na tela para voltar ao tamanho normal.</p>';
+		aviso.firstChild.style.cssText = `left:${v.offsetLeft}px;top:${v.offsetTop}px;width:${v.width}px;height:${v.height}px;font-size:${20 / v.scale}px;padding:0 ${32 / v.scale}px`;
+		document.body.appendChild(aviso);
+	}
+	if (vista) vista.addEventListener('resize', desfazer);
+}());
+</script>
 <script src="$GODOT_URL"></script>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;
@@ -79,7 +155,7 @@ const abertura = (function () {
 	const img = {};
 	for (const n of ['terra', 'marte', 'nave']) { img[n] = new Image(); img[n].src = n + '.webp'; }
 	const estrelas = Array.from({length: 170}, () => [Math.random(), Math.random(), Math.random() * 1.1 + 0.4, Math.random() * 6.3]);
-	let L = 0, H = 0, alvo = 0, p = 0, antes = 0, baixou = false, vivo = true, fim = null, n = Math.floor(Math.random() * DICAS.length);
+	let L = 0, H = 0, alvo = 0, p = 0, antes = 0, baixou = false, vivo = true, fim = null, esperando = false, n = Math.floor(Math.random() * DICAS.length);
 
 	function medir() {
 		const d = Math.min(2, window.devicePixelRatio || 1);
@@ -163,7 +239,7 @@ const abertura = (function () {
 	}
 	function trocar() {
 		dica.style.opacity = 0;
-		setTimeout(() => { n = (n + 1) % DICAS.length; dica.textContent = DICAS[n]; dica.style.opacity = 1; }, 400);
+		setTimeout(() => { if (esperando) return; n = (n + 1) % DICAS.length; dica.textContent = DICAS[n]; dica.style.opacity = 1; }, 400);
 	}
 	dica.textContent = DICAS[n];
 	const relogio = setInterval(trocar, 6000);
@@ -186,6 +262,28 @@ const abertura = (function () {
 			if (fim || alvo === 1) return;
 			alvo = 1;
 			const sair = () => {
+				if (esperando || raiz.classList.contains('fim')) return;
+				// O navegador só solta o som depois de um toque. Sem nenhum até aqui, pede um,
+				// e o menu já entra com música.
+				if (window.HelioMusica && HelioMusica.presa()) {
+					esperando = true;
+					clearInterval(relogio);
+					estado.classList.add('abrindo');
+					const clique = matchMedia('(pointer: fine)').matches;
+					etapa.textContent = clique ? 'Clique para começar' : 'Toque para começar';
+					dica.textContent = 'O som começa junto.';
+					dica.style.opacity = 1;
+					const vai = () => {
+						for (const n of ['pointerup', 'keydown']) window.removeEventListener(n, vai, true);
+						esperando = false;
+						ir();
+					};
+					for (const n of ['pointerup', 'keydown']) window.addEventListener(n, vai, true);
+					return;
+				}
+				ir();
+			};
+			const ir = () => {
 				if (raiz.classList.contains('fim')) return;
 				raiz.classList.add('fim');
 				clearInterval(relogio);

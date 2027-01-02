@@ -7,9 +7,42 @@ window.HelioMusica = (() => {
   const DURA = { mapa: 103.900000, menu: 52.700000, viagem: 74.400000 };              // segundos de cada volta, escritos por tools/som.py
   let ctx = null, geral = null, volume = 0, atual = '', viva = null;
   const onde = {};              // música -> ponto em que parou
-  const acorda = () => { if (ctx && ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {}); };
-  for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) window.addEventListener(e, acorda, true);
+  const baixando = new Set();
+  let falhas = 0;
+
+  // Saídas de som da página: a da música e a do Godot (efeitos). O iPad e o iPhone param as
+  // duas quando algo interrompe (ligação, Siri, outro app, caixa do sistema) e nem sempre
+  // religam; às vezes dizem "running" com o relógio parado. A vigia religa todas.
+  const C = window.AudioContext || window.webkitAudioContext;
+  const saidas = [];            // {c, t: relógio na última olhada, parado: olhadas sem andar, tocou}
+  if (C) {
+    window.AudioContext = class extends C {
+      constructor(...a) { super(...a); saidas.push({ c: this, t: -1, parado: 0, tocou: false }); }
+    };
+    ctx = new window.AudioContext();   // já na abertura, para um toque durante o carregamento valer
+    geral = ctx.createGain();
+    geral.gain.value = 0;
+    geral.connect(ctx.destination);
+  }
+  const religa = s => {
+    if (s.c.state === 'closed' || document.hidden) return;
+    if (s.c.state !== 'running') s.c.resume().catch(() => {});
+    else if (s.parado >= 2) { s.parado = 0; s.c.suspend().then(() => s.c.resume()).catch(() => {}); }
+  };
+  const acorda = () => saidas.forEach(religa);
+  for (const e of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown']) window.addEventListener(e, acorda, { capture: true, passive: true });
+  for (const e of ['pageshow', 'focus']) window.addEventListener(e, () => saidas.forEach(s => s.tocou && religa(s)));
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else acorda(); });
+  setInterval(() => {
+    if (document.hidden) return;
+    for (const s of saidas) {
+      const anda = s.c.currentTime !== s.t;
+      s.t = s.c.currentTime;
+      s.parado = s.c.state === 'running' && !anda ? s.parado + 1 : 0;
+      if (s.c.state === 'running' && anda) s.tocou = true;
+      else if (s.tocou) religa(s);   // antes do primeiro toque o navegador não deixa
+    }
+  }, 1000);
 
   const apaga = v => {
     if (!v) return;
@@ -38,18 +71,18 @@ window.HelioMusica = (() => {
   const confere = () => {
     if (viva && (viva.id !== atual || volume <= 0)) { apaga(viva); viva = null; }
     if (volume <= 0 || !atual || viva) return;
-    if (!ctx) {
-      const C = window.AudioContext || window.webkitAudioContext;
-      if (!C) return;
-      ctx = new C();
-      geral = ctx.createGain();
-      geral.gain.value = volume;
-      geral.connect(ctx.destination);
-    }
-    comeca(atual).catch(e => console.warn('Sem música:', e.message));
+    if (!ctx || baixando.has(atual)) return;
+    const id = atual;
+    baixando.add(id);
+    comeca(id).then(() => { falhas = 0; }, e => {   // rede ruim: tenta de novo, cada vez mais espaçado
+      console.warn('Sem música:', e.message);
+      setTimeout(confere, Math.min(30000, 1000 * 2 ** falhas++));
+    }).finally(() => baixando.delete(id));
   };
   return {
     toca(id) { if (id !== atual) { atual = id; confere(); } },
     volume(v) { if (v === volume) return; volume = v; if (geral && v > 0) geral.gain.setTargetAtTime(v, ctx.currentTime, 0.05); confere(); },
+    // Há música para tocar, mas o navegador ainda espera um toque?
+    presa() { return !!ctx && volume > 0 && ctx.state !== 'running'; },
   };
 })();
