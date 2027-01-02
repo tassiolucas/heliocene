@@ -42,7 +42,7 @@ class Leg extends RefCounted:
 static func dry_mass(db: ContentDB, stack: StackState) -> int:
 	var m: int = stack.cargo_tanks
 	for mod in stack.modules:
-		m += int(db.tech(mod.tech_id).get("mass", 0))
+		m += int(db.of(mod).get("mass", 0))
 	return maxi(1, m)
 
 
@@ -68,9 +68,23 @@ static func rebalance(db: ContentDB, stack: StackState, fuel_tanks: float) -> vo
 static func thruster_indices(db: ContentDB, stack: StackState) -> Array[int]:
 	var out: Array[int] = []
 	for i in stack.modules.size():
-		if db.tech(stack.modules[i].tech_id).has("thruster"):
+		if db.of(stack.modules[i]).has("thruster"):
 			out.append(i)
 	return out
+
+
+## Reator que mais reforça o motor e que os radiadores a bordo dão conta de esfriar.
+static func best_reactor(db: ContentDB, stack: StackState, afterburn: bool = false) -> int:
+	var cool: int = 1 if afterburn else 0
+	for m in stack.modules:
+		cool += int(db.of(m).get("cool", 0))
+	var best: int = -1
+	for i in stack.modules.size():
+		var t: Dictionary = db.of(stack.modules[i])
+		if str(t.get("provides", "")) == "reator" and int(t.get("heat", 0)) <= cool \
+				and (best < 0 or int(t.get("thrust_mod", 0)) > int(db.of(stack.modules[best]).get("thrust_mod", 0))):
+			best = i
+	return best
 
 
 ## Conta do empuxo líquido, linha a linha, para o propulsor escolhido.
@@ -86,7 +100,7 @@ static func thrust_report(db: ContentDB, stack: StackState, module_index: int, a
 	if module_index < 0 or module_index >= stack.modules.size():
 		verdict.add("sem_propulsor")
 		return rep
-	var tech: Dictionary = db.tech(stack.modules[module_index].tech_id)
+	var tech: Dictionary = db.of(stack.modules[module_index])
 	if not tech.has("thruster"):
 		verdict.add("sem_propulsor")
 		return rep
@@ -98,7 +112,7 @@ static func thrust_report(db: ContentDB, stack: StackState, module_index: int, a
 		var best: int = -1
 		var best_gain: int = -99
 		for i in stack.modules.size():
-			var t: Dictionary = db.tech(stack.modules[i].tech_id)
+			var t: Dictionary = db.of(stack.modules[i])
 			if str(t.get("provides", "")) != req:
 				continue
 			var gain: int = int(t.get("thrust_mod", 0))
@@ -111,10 +125,15 @@ static func thrust_report(db: ContentDB, stack: StackState, module_index: int, a
 			verdict.add("falta_suporte", {"tipo": Texts.support_name(req)})
 			continue
 		supports.append(best)
-		var st: Dictionary = db.tech(stack.modules[best].tech_id)
+		var st: Dictionary = db.of(stack.modules[best])
 		support_mod += int(st.get("thrust_mod", 0))
 		if bool(st.get("solar", false)):
 			solar = true
+	var reactor: int = best_reactor(db, stack, afterburn) if bool(tech.get("boost", false)) else -1
+	if reactor >= 0:   # reforço: se o reator se perder, o motor continua, mais fraco
+		support_mod += int(db.of(stack.modules[reactor]).get("thrust_mod", 0))
+	if stack.push > 0 and (not (tech.get("requires", []) as Array).is_empty() or solar):
+		support_mod += stack.push
 	if dry_mass(db, stack) > db.strip.max_dry:
 		verdict.add("massa_seca_maxima", {"max": db.strip.max_dry, "tem": dry_mass(db, stack)})
 	if not verdict.ok:
@@ -315,7 +334,7 @@ static func at_radiation_risk(db: ContentDB, stack: StackState, net: int, leg: L
 	var out: Array[String] = []
 	if leg.rads > 0:
 		for m in stack.modules:
-			if int(db.tech(m.tech_id).get("rad", 0)) < 6 - maxi(net, 0):
+			if int(db.of(m).get("rad", 0)) < 6 - maxi(net, 0):
 				out.append(db.tech_name(m.tech_id))
 	return out
 
@@ -387,13 +406,13 @@ static func fly(db: ContentDB, state: GameState, stack: StackState, module_index
 			if str(v["hazard"]) == "aerofreio":
 				var burned: Array[String] = []
 				for m in stack.modules:
-					var flags: Array = db.tech(m.tech_id).get("flags", [])
+					var flags: Array = db.of(m).get("flags", [])
 					if not lost.has(m) and flags.has("queima_no_aerofreio"):
 						lost.append(m)
 						burned.append(db.tech_name(m.tech_id))
 				if not burned.is_empty():
 					events.append({"t": "vela_queimada", "perdidos": burned})
-			var cost: int = int(db.rules.get("safety_cost", 4))
+			var cost: int = Industry.safety_cost(db, state, stack.owner)
 			if use_safety and player.water >= cost:
 				player.water -= cost
 				events.append({"t": "seguro", "em": v["name"], "custo": cost})
@@ -406,10 +425,10 @@ static func fly(db: ContentDB, state: GameState, stack: StackState, module_index
 					break
 		if bool(v["radiation"]):
 			var roll_r: int = rng.d6()
-			var level: int = maxi(0, roll_r - maxi(net, 0))
+			var level: int = maxi(0, roll_r - maxi(net, 0) + (1 if Industry.season(state) == "vermelha" else 0))
 			var names: Array[String] = []
 			for m in stack.modules:
-				if not lost.has(m) and int(db.tech(m.tech_id).get("rad", 0)) < level:
+				if not lost.has(m) and int(db.of(m).get("rad", 0)) < level:
 					lost.append(m)
 					names.append(db.tech_name(m.tech_id))
 			events.append({"t": "radiacao", "em": v["name"], "dado": roll_r, "nivel": level, "perdidos": names})

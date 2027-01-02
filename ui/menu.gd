@@ -2,9 +2,9 @@ class_name Menu extends Control
 ## Menu de abertura sobre o Sistema Solar girando. Uma página por vez.
 
 ## Cores dos jogadores sobre o mapa; nos painéis, Style.PLAYERS.
-const CORES := [Color("ffe08a"), Color("5ec8ff"), Color("ff8fb0"), Color("a5e86b")]
+const CORES := [Color("ffe08a"), Color("5ec8ff"), Color("ff8fb0"), Color("a5e86b"), Color("c9a2ff")]
 const NIVEIS := ["Fácil", "Normal", "Difícil"]
-const NOMES_ROBO := ["Vega", "Orion", "Lyra"]
+const NOMES_ROBO := ["Vega", "Orion", "Lyra", "Altair"]
 const AGUA := [["Pouca", 16], ["Padrão", 24], ["Muita", 32]]
 const ANOS := [10, 15, 25]
 
@@ -19,6 +19,8 @@ var typed := ""                         # código sendo digitado
 var notice := ""
 var status := ""                        # situação da conexão
 var pass_action := Callable()
+
+var table := {"rivals": [{"level": 1, "style": ""}, {"level": 1, "style": ""}], "people": 1, "faction": "", "water": 10, "limit": 24}   # jogo completo
 
 var _shade: ColorRect
 var _scroll: ScrollContainer
@@ -83,6 +85,7 @@ func show_page(id: String) -> void:
 	match id:
 		"inicio": _page_home()
 		"sozinho": _page_solo()
+		"completo": _page_complete()
 		"amigos": _page_friends()
 		"aparelho": _page_local()
 		"sala": _page_room()
@@ -141,9 +144,9 @@ func _big(text: String, sub: String, icon_id: String, action: Callable, color: C
 
 
 ## Fileira de escolhas em que só uma fica acesa.
-func _choices(items: Array, current: int, action: Callable) -> void:
+func _choices(items: Array, current: int, action: Callable, columns: int = 0) -> void:
 	var g := GridContainer.new()
-	g.columns = items.size() if _wide > 420.0 or items.size() <= 3 else 2
+	g.columns = columns if columns > 0 else items.size() if _wide > 420.0 or items.size() <= 3 else 2
 	g.add_theme_constant_override("h_separation", 8)
 	g.add_theme_constant_override("v_separation", 8)
 	_box.add_child(g)
@@ -183,7 +186,8 @@ func _page_home() -> void:
 	if not open.is_empty():
 		var s: Dictionary = open[0]
 		_box.add_child(_big("Continuar", "%s · ano %d" % [s["titulo"], s["ano"]], "ano", game.load_game.bind(s["id"]), Style.GOLD))
-	_box.add_child(_big("Jogar sozinho", "Corrida contra robôs", "foguete", show_page.bind("sozinho")))
+	_box.add_child(_big("Jogo completo", "Leilões, fábricas, trocas e rivais", "refinaria", show_page.bind("completo")))
+	_box.add_child(_big("Corrida", "Busque amostras antes dos robôs", "foguete", show_page.bind("sozinho"), Style.TEAL))
 	_box.add_child(_big("Jogar com amigos", "No mesmo aparelho ou com código de sala", "tripulacao", show_page.bind("amigos"), Style.WATER))
 	_box.add_child(_big("Aprender a jogar", "Passo a passo: Marte, ida e volta", "livro", game.start_guided.bind("corrida_marte"), Style.RAD))
 	_box.add_child(_big("Cartas", "As %d tecnologias ilustradas" % game.db.cards.size(), "cartas", show_page.bind("cartas"), Style.WARN))
@@ -253,6 +257,8 @@ func _page_card() -> void:
 	if c.has("thruster"):
 		legend = "Empuxo: quantas queimas por ano. Gasto: passos de água por queima. " + legend
 	v.add_child(Style.para(legend, 14, Style.DIM))
+	if not Painel.facts(c).is_empty():
+		v.add_child(Style.para("No jogo completo: %s%s." % [", ".join(Painel.facts(c)), "; feita de " + str(c["material"]) if c.has("material") else ""], 15, Style.INK, 600))
 	for req: String in c.get("requires", []):
 		v.add_child(Style.para("Precisa de %s na mesma nave." % Texts.support_name(req), 15, Style.WARN, 650))
 	if not bool(c["playable"]):
@@ -336,7 +342,7 @@ func config(players: Array) -> Dictionary:
 
 
 func _page_solo() -> void:
-	_head("Jogar sozinho", "inicio")
+	_head("Corrida contra robôs", "inicio")
 	_goal_cards()
 	_title("RIVAIS")
 	for i in rivals.size():
@@ -355,6 +361,120 @@ func _page_solo() -> void:
 		for i in rivals.size():
 			list.append({"name": NOMES_ROBO[i], "kind": "robo", "level": rivals[i]})
 		game.start_match(config(list)), "Forte"))
+
+
+# ------------------------------------------------------------------ jogo completo
+func _page_complete() -> void:
+	_head("Jogo completo", "inicio")
+	_box.add_child(Style.para("Compre patentes em leilão, leve robôs a outros mundos, erga fábricas e venda o que elas fazem. Ganha quem tiver mais pontos no último ano.", 15, Style.SOFT))
+	var bots: Array = table["rivals"]
+	_title("PESSOAS NESTE APARELHO")
+	_choices(["1", "2", "3", "4", "5"], int(table["people"]) - 1, func(i: int) -> void:
+		table["people"] = i + 1
+		while bots.size() + i + 1 > 5:
+			bots.pop_back()
+		show_page(page), 5)
+	_title("RIVAIS")
+	for i in bots.size():
+		_box.add_child(_bot_row(i))
+	if bots.size() + int(table["people"]) < 5:
+		_box.add_child(Style.button("Pôr mais um robô", "mais", func() -> void:
+			bots.append({"level": 1, "style": ""})
+			show_page(page)))
+	if bots.is_empty() and int(table["people"]) == 1:
+		_box.add_child(Style.para("Sem rivais, os leilões saem de graça: bom para aprender.", 14, Style.DIM))
+	_title("SEU CONSÓRCIO")
+	var list: Array = [{"id": "", "name": "Sorteado", "text": "Cada consórcio tem uma vantagem só dele."}] + game.db.pack["factions"]
+	var at := 0
+	for i in list.size():
+		if str(list[i]["id"]) == str(table["faction"]):
+			at = i
+	_choices(list.map(func(f: Dictionary) -> String: return str(f["name"]).trim_prefix("Consórcio ").trim_prefix("Liga ").trim_prefix("Companhia ").trim_prefix("Instituto ").trim_prefix("Rede ").trim_prefix("Frota ")), at, func(i: int) -> void:
+		table["faction"] = str(list[i]["id"])
+		show_page(page), 4 if _wide > 420.0 else 3)
+	_box.add_child(Style.para(str(list[at]["text"]), 14, Style.DIM))
+	_title("DURAÇÃO")
+	var years: Array = [12, 24, 36, 48]
+	_choices(years.map(func(a: int) -> String: return "%d anos" % a), years.find(int(table["limit"])), func(i: int) -> void:
+		table["limit"] = years[i]
+		show_page(page))
+	_title("ÁGUA INICIAL")
+	var waters: Array = [["Pouca", 6], ["Padrão", 10], ["Muita", 16]]
+	_choices(waters.map(func(a: Array) -> String: return "%s · %d" % a), waters.map(func(a: Array) -> int: return a[1]).find(int(table["water"])), func(i: int) -> void:
+		table["water"] = waters[i][1]
+		show_page(page))
+	_box.add_child(Style.button("Começar", "foguete", func() -> void: game.start_complete(complete_config()), "Forte"))
+
+
+func complete_config() -> Dictionary:
+	var list: Array = []
+	for i in int(table["people"]):
+		list.append({"name": str(Partidas.opcoes["nome"]) if int(table["people"]) == 1 else ("Jogador %d" % (i + 1) if i > 0 else game._room_name(str(Partidas.opcoes["nome"]), 1)), "kind": "humano", "faction": table["faction"] if i == 0 else ""})
+	var bots: Array = table["rivals"]
+	for i in bots.size():
+		list.append({"name": NOMES_ROBO[i], "kind": "robo", "level": bots[i]["level"], "style": bots[i]["style"]})
+	return {"water": table["water"], "limit": table["limit"], "players": list}
+
+
+## Um robô rival: nível, estilo e o que o estilo quer.
+func _bot_row(i: int) -> PanelContainer:
+	var bot: Dictionary = table["rivals"][i]
+	var color: Color = Style.PLAYERS[i + int(table["people"])]
+	var styles: Array = [""] + Industry.STYLES
+	var card_ := PanelContainer.new()
+	card_.mouse_filter = Control.MOUSE_FILTER_PASS
+	card_.add_theme_stylebox_override("panel", Style.box(Style.CARD, 14, Color(color, 0.6), 8))
+	var v: VBoxContainer = Style.col(6)
+	card_.add_child(v)
+	var h: HBoxContainer = Style.row(8)
+	v.add_child(h)
+	h.add_child(Style.pic("robo", 24, color))
+	h.add_child(Style.para(NOMES_ROBO[i], 17, Style.INK, 700))
+	h.add_child(Style.button("", "fechar", func() -> void:
+		(table["rivals"] as Array).remove_at(i)
+		show_page(page)))
+	var row: HBoxContainer = Style.row(8)
+	v.add_child(row)
+	var style: String = bot["style"]
+	for b: Button in [
+		Style.button("Estilo: %s" % (IndustryBot.LOOKS[style]["name"] if style != "" else "sorteado"), "trocar", func() -> void:
+			bot["style"] = styles[(styles.find(style) + 1) % styles.size()]
+			show_page(page)),
+		Style.button(NIVEIS[bot["level"]], "trocar", func() -> void:
+			bot["level"] = (int(bot["level"]) + 1) % 3
+			show_page(page))]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+	v.add_child(Style.para(str(IndustryBot.LOOKS[style]["text"]) if style != "" else "Você descobre o estilo durante a partida.", 13, Style.DIM))
+	return card_
+
+
+func _complete_results() -> void:
+	var st: GameState = game.state
+	var won: Array[int] = Industry.winners(game.db, st)
+	var names: Array = won.map(func(i: int) -> String: return st.players[i].name)
+	var t: Label = Style.para("%s venceu!" % names[0] if won.size() == 1 else "Empate: %s" % " e ".join(PackedStringArray(names)), 36, Style.PLAYERS[won[0]], 850)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_box.add_child(t)
+	var sub: Label = Style.para("Jogo completo · %d anos · a água desempata" % st.year, 16, Style.DIM)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_box.add_child(sub)
+	var pos := 1
+	for i in Industry.ranking(game.db, st):
+		var p: PlayerState = st.players[i]
+		var s: Dictionary = Industry.score(game.db, st, i)
+		var frame := PanelContainer.new()
+		frame.mouse_filter = Control.MOUSE_FILTER_PASS
+		frame.add_theme_stylebox_override("panel", Style.box(Style.CARD, 14, Color(Style.PLAYERS[i], 0.7), 10, 2 if won.has(i) else 1))
+		_box.add_child(frame)
+		var v: VBoxContainer = Style.col(4)
+		frame.add_child(v)
+		var h: HBoxContainer = Style.row(10)
+		v.add_child(h)
+		h.add_child(Style.para("%dº  %s%s" % [pos, p.name, " · " + str(IndustryBot.LOOKS[p.style]["name"]) if p.kind == "robo" else ""], 18, Style.PLAYERS[i], 750))
+		h.add_child(Style.stat("trofeu", str(s["total"]), Style.GOLD, 20))
+		v.add_child(Style.para("%s · %d de água" % [Painel.points(s), p.water], 14, Style.SOFT))
+		pos += 1
 
 
 ## Linha de um lugar na mesa: cor, nome, tipo (toque troca) e remover.
@@ -662,6 +782,19 @@ func _page_pass() -> void:
 
 
 func _page_results() -> void:
+	if game.complete():
+		_complete_results()
+	else:
+		_race_results()
+	if not game.rede.ativa:
+		_box.add_child(Style.button("Jogar de novo", "recomecar", game.rematch, "Forte"))
+	elif game.rede.mesa:
+		_box.add_child(Style.button("Outra partida com a sala", "recomecar", game.back_to_room, "Forte"))
+	_box.add_child(Style.button("Ver o mapa", "mapa", func() -> void: visible = false))
+	_box.add_child(Style.button("Menu inicial", "menu", game.go_to_menu))
+
+
+func _race_results() -> void:
 	var st: GameState = game.state
 	var won: Array[int] = Race.winners(st)
 	var names: Array = won.map(func(i: int) -> String: return st.players[i].name)
@@ -677,9 +810,3 @@ func _page_results() -> void:
 		var info: String = "completou no ano %d" % p.finished if p.finished > 0 else Texts.plural(p.delivered.size(), "amostra entregue", "amostras entregues")
 		_box.add_child(_big("%dº  %s" % [pos, p.name], "%s · %d de água%s" % [info, p.water, " · perdeu %s" % Texts.plural(p.losses, "nave", "naves") if p.losses > 0 else ""], "certo" if won.has(i) else "foguete", Callable(), Style.PLAYERS[i]))
 		pos += 1
-	if not game.rede.ativa:
-		_box.add_child(Style.button("Jogar de novo", "recomecar", game.rematch, "Forte"))
-	elif game.rede.mesa:
-		_box.add_child(Style.button("Outra partida com a sala", "recomecar", game.back_to_room, "Forte"))
-	_box.add_child(Style.button("Ver o mapa", "mapa", func() -> void: visible = false))
-	_box.add_child(Style.button("Menu inicial", "menu", game.go_to_menu))

@@ -314,6 +314,16 @@
     "robo_minerador",
     "refinaria_isru"
    ]
+  },
+  "industria": {
+   "name": "Jogo completo",
+   "water": 10,
+   "ship": [
+    "capsula_criogenica"
+   ],
+   "ship_tanks": 0,
+   "base": [],
+   "hand": []
   }
  },
  "goals": {
@@ -453,6 +463,31 @@
  },
  "tips": [
   {
+   "id": "industria",
+   "when": "industria",
+   "cards": [
+    {
+     "title": "O jogo completo",
+     "text": "Ganha quem tiver mais pontos no último ano. O que mais rende é [b]fábrica[/b] em outro mundo."
+    },
+    {
+     "title": "Uma operação por ano",
+     "text": "Leilão, lançamento, prospecção, fábrica, venda ou renda: [b]uma só[/b]. Voar, montar a nave e negociar não contam.",
+     "target": "income"
+    },
+    {
+     "title": "Seu conselheiro",
+     "text": "Este cartão diz o próximo passo que faz sentido. Você pode seguir ou não.",
+     "target": "missao"
+    },
+    {
+     "title": "Os rivais",
+     "text": "Aqui ficam os pontos, o que cada um tem na mão e o botão para [b]negociar[/b].",
+     "target": "placar"
+    }
+   ]
+  },
+  {
    "id": "corrida",
    "when": "corrida",
    "cards": [
@@ -505,6 +540,97 @@
      "target": "end"
     }
    ]
+  }
+ ],
+ "industry": {
+  "hand_limit": 4,
+  "claim_limit": 9,
+  "post_limit": 2,
+  "card_price": 3,
+  "factory_tanks": 7,
+  "freight": 2,
+  "prices": [
+   10,
+   8,
+   5,
+   4
+  ],
+  "cycle": 12,
+  "event_years": [
+   3,
+   6,
+   9,
+   12
+  ],
+  "safety_cost": 4,
+  "zones": {
+   "mercurio": [
+    "Mercúrio",
+    2,
+    2
+   ],
+   "venus": [
+    "Vênus",
+    1,
+    1
+   ],
+   "terra": [
+    "Terra",
+    0,
+    0
+   ],
+   "marte": [
+    "Marte",
+    1,
+    -1
+   ],
+   "cinturao": [
+    "Cinturão",
+    2,
+    -2
+   ]
+  },
+  "life": [
+   "marte_boreal",
+   "ceres"
+  ]
+ },
+ "factions": [
+  {
+   "id": "aurora",
+   "name": "Consórcio Aurora",
+   "perk": "taxa",
+   "text": "Recebe 1 de água cada vez que um rival lança peças da Terra."
+  },
+  {
+   "id": "meridiano",
+   "name": "Liga Meridiano",
+   "perk": "desempate",
+   "text": "Vence os empates nos leilões."
+  },
+  {
+   "id": "cobalto",
+   "name": "Companhia Cobalto",
+   "perk": "mercado",
+   "text": "Vende patentes da mão por 1 de água a mais."
+  },
+  {
+   "id": "zenite",
+   "name": "Instituto Zênite",
+   "perk": "seguro",
+   "text": "Paga 2 de água, e não 4, pela margem de segurança."
+  },
+  {
+   "id": "halo",
+   "name": "Rede Halo",
+   "perk": "feixe",
+   "text": "Um feixe de energia dá 1 de empuxo a mais aos motores elétricos e à vela."
+  },
+  {
+   "id": "rasante",
+   "name": "Frota Rasante",
+   "perk": "corsario",
+   "text": "Pode tomar território sem gente e usar fábricas alheias sem pedir."
   }
  ]
 }

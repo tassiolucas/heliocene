@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Atualizado em 01/01/2027.
+Atualizado em 02/01/2027.
 
 ## Decisões em vigor
 
@@ -131,7 +131,14 @@ Atualizado em 01/01/2027.
 - Telas novas usam as cores de `Style`, nunca `Color` fixa: na gravura os painéis são claros. Texto solto sobre o espaço usa `Style.SKY_INK`.
 - `content/packs/original/calls.json` tem as chamadas técnicas de cada desenho; `ui/carta.gd` as desenha na carta grande.
 - Trocar a arte remonta hud, hangar, guia e menu (`_restyle` em `ui/main.gd`).
-- Falta: a segunda face, fabricada no espaço (issue 16).
+
+## Feito (v0.14, 02/01/2027): jogo completo e robôs com estilo
+
+- `core/industry.gd` tem todas as regras; `core/industry_bot.gd`, os cinco estilos; `core/router.gd`, as viagens de vários anos. Regras escritas em `docs/REGRAS.md`.
+- `ui/rodada.gd` conduz a vez, os leilões e as negociações; `ui/mesa.gd` desenha as janelas que esperam resposta; `ui/painel.gd` preenche o painel deslizante e dá o conselho do cartão de cima.
+- As 25 cartas jogam, com uma versão feita no espaço (campo `space` em `techs.json`). Falta a arte dessa versão. Dezesseis peças usam o modelo 3D de uma parente (campo `model`).
+- Equilíbrio medido em 32 partidas de 36 anos: médias de 14 a 18 pontos, e todos os estilos venceram (explorador 11 de 25, corsário 7 de 23, negociante 6 de 23, prudente 4 de 21, industrial 4 de 20). Os pesos estão em `IndustryBot.LOOKS`.
+- `tests/completo.gd` joga partidas inteiras apertando botões ao acaso e confere patentes, água e salvamento.
 
 ## Feito (v0.13, 02/01/2027): música e efeitos sonoros
 
@@ -143,6 +150,7 @@ Atualizado em 01/01/2027.
 
 ## Limites conhecidos
 
+
 - Ângulos dos mundos são de composição, não de uma data real; asteroides do cinturão ficam um pouco afastados do seu raio para dar leitura.
 
 - Elementos orbitais dos asteroides digitados de referência; falta conferir com o JPL SBDB.
@@ -151,7 +159,7 @@ Atualizado em 01/01/2027.
 - Valores de água e classe dos sítios são de projeto, informados pela literatura.
 - Interface pensada para desktop 1600×900; ainda sem toque nem layout de celular.
 - Sem legenda de símbolos na tela (o texto sob o cursor explica cada espaço).
-- Uma nave por jogador; sem postos nem carga.
+- Uma nave por jogador; postos só no jogo completo.
 
 ## Ordem de ataque até 31/12
 

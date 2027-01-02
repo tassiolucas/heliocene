@@ -4,6 +4,7 @@ class_name Hangar extends Control
 
 var game: Game
 var tab := "base"
+var picked: Array = []           # patentes escolhidas para o próximo lançamento (jogo completo)
 
 var _split: BoxContainer
 var _frame: Control
@@ -19,6 +20,7 @@ var _motor_list: ScrollContainer
 var _tabs: HBoxContainer
 var _scroll: ScrollContainer
 var _grid: GridContainer
+var _launch: VBoxContainer       # botão do lançamento, acima dos cartões
 var _right: VBoxContainer
 var _spin := 0.35
 var _held := false
@@ -100,6 +102,8 @@ func setup(p_game: Game) -> void:
 	_split.add_child(_right)
 	_tabs = Style.row(8)
 	_right.add_child(_tabs)
+	_launch = Style.col(6)
+	_right.add_child(_launch)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -172,7 +176,7 @@ func refresh() -> void:
 	_fit_view()
 	if _count >= 0 and _count != ship.modules.size():
 		if ship.modules.size() > _count and visible:
-			_docking = ship.modules[ship.modules.size() - 1].tech_id
+			_docking = ShipModel.model_of(game.db, ship.modules[ship.modules.size() - 1].tech_id)
 			_dock_time = 0.0
 		else:
 			_docking = ""
@@ -194,18 +198,46 @@ func refresh() -> void:
 		_tabs.add_child(b)
 
 	Style.clear(_grid)
+	Style.clear(_launch)
 	if tab == "base" and not near:
-		_grid.add_child(Style.para("A nave está em %s. As peças só trocam na órbita da Terra; aqui dá para escolher o motor em uso, na lista ao lado." % game.db.map.nodes[ship.node]["name"], 16, Style.DIM))
+		_launch.add_child(Style.para("A nave está em %s. As peças só trocam na órbita da Terra; aqui dá para escolher o motor em uso, na lista ao lado." % game.db.map.nodes[ship.node]["name"], 16, Style.DIM))
 	elif tab == "base" and base.modules.is_empty():
-		_grid.add_child(Style.para("A base está vazia: todas as peças estão na nave. Veja as Patentes para lançar outras.", 16, Style.DIM))
+		_launch.add_child(Style.para("A base está vazia: todas as peças estão na nave. Veja as Patentes para lançar outras.", 16, Style.DIM))
 	if tab == "base":
 		for i in base.modules.size():
-			_grid.add_child(_card(base.modules[i].tech_id, "Montar" if near else "Nave longe", "mais", near, "Forte", game.on_transfer.bind(base, ship, i)))
+			_grid.add_child(_card(base.modules[i].tech_id, "Montar" if near else "Nave longe", "mais", near, "Forte", game.on_transfer.bind(base, ship, i), base.modules[i].built))
 	else:
+		if game.complete():
+			_fill_launch(p)
+			return
 		for id in p.hand:
 			var cost: int = int(game.db.tech(id).get("mass", 0))
 			var ok: bool = not p.operation_done and p.water >= cost
 			_grid.add_child(_card(id, "Lançar · %d" % cost if not p.operation_done else "Só ano que vem", "agua", ok, "Ouro", game.on_boost.bind(id)))
+
+
+## No jogo completo um lançamento leva várias peças: escolhe-se antes e lança tudo junto.
+func _fill_launch(p: PlayerState) -> void:
+	picked = picked.filter(func(id: String) -> bool: return p.hand.has(id))
+	var cost: int = Industry.boost_cost(game.db, picked)
+	var v: Verdict = Industry.check_boost(game.db, game.state, picked)
+	var go: Button = Style.button("Lançar %s · %d de água" % [Texts.plural(picked.size(), "peça", "peças"), cost] if not picked.is_empty() else "Escolha o que lançar", "foguete", game.rodada.boost.bind(picked.duplicate()), "Ouro")
+	go.disabled = picked.is_empty() or not v.ok or not game.can_act()
+	_launch.add_child(go)
+	if not v.ok:
+		_launch.add_child(Style.para(v.text(), 14, Style.WARN, 600))
+	elif p.hand.is_empty():
+		_launch.add_child(Style.para("Sua mão está vazia. Patentes vêm dos leilões e das trocas.", 15, Style.DIM))
+	var seen: Dictionary = {}
+	for id in p.hand:
+		seen[id] = int(seen.get(id, 0)) + 1
+		var on: bool = picked.count(id) >= int(seen[id])
+		_grid.add_child(_card(id, "Vai subir" if on else "Levar · %d" % int(game.db.tech(id).get("mass", 0)), "certo" if on else "mais", not p.operation_done, "Forte" if on else "", func() -> void:
+			if on:
+				picked.erase(id)
+			else:
+				picked.append(id)
+			refresh()))
 
 
 func explain_burns(before: int, after: int, water: float, same_engine: bool) -> void:
@@ -257,7 +289,7 @@ func _motor(ship: StackState, i: int) -> Button:
 	b.add_child(h)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
 	h.add_child(Style.pic("certo" if on else "trocar", 18, Style.TEAL if on else Style.DIM))
-	var l: Label = Style.label(str(game.db.tech(ship.modules[i].tech_id)["name"]), 14, Style.INK, 650)
+	var l: Label = Style.label(str(game.db.of(ship.modules[i])["name"]), 14, Style.INK, 650)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	h.add_child(l)
@@ -282,6 +314,8 @@ func _flag(text: String, icon_id: String, color: Color) -> Control:
 func _art(id: String, height: float) -> TextureRect:
 	var a := TextureRect.new()
 	var path := "res://assets/cartas/%s.png" % id
+	if not ResourceLoader.exists(path):   # sem foto da peça, vale a ilustração da carta
+		path = Carta.STYLES[Style.skin][1] % id
 	if ResourceLoader.exists(path):
 		a.texture = load(path)
 	a.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -310,8 +344,8 @@ func _thumb(id: String, near: bool, action: Callable) -> Button:
 
 
 ## Cartão de tecnologia. A frente tem a figura e os números; o verso explica.
-func _card(id: String, action_text: String, action_icon: String, enabled: bool, kind: String, action: Callable) -> PanelContainer:
-	var t: Dictionary = game.db.tech(id)
+func _card(id: String, action_text: String, action_icon: String, enabled: bool, kind: String, action: Callable, built: String = "terra") -> PanelContainer:
+	var t: Dictionary = game.db.of(ModuleState.new(id, built))
 	var kind_: String = game.db.kind_of(id)
 	var color: Color = Carta.color(kind_)
 	var card := PanelContainer.new()
@@ -330,13 +364,15 @@ func _card(id: String, action_text: String, action_icon: String, enabled: bool, 
 		v.add_child(side)
 	front.add_child(Carta.art(id))
 	var tag: HBoxContainer = Style.row(4)
-	tag.add_child(Style.tag(game.db.kind_name(kind_), 12, color))
+	tag.add_child(Style.tag(game.db.kind_name(kind_) + (" · espaço" if built == "espaco" else ""), 12, color))
 	tag.add_child(Style.spacer())
 	tag.add_child(Style.pic("info", 17, Style.DIM))
 	front.add_child(tag)
 	front.add_child(Style.para(str(t["name"]), 16, Style.INK, 700))
 	front.add_child(Carta.stats(t))
-	if t.has("isru"):
+	if game.complete():
+		front.add_child(Style.para(Painel.cap(", ".join(Painel.facts(t))), 13, Style.SOFT))
+	elif t.has("isru"):
 		front.add_child(_flag("extrai água +%d" % (1 - int(t["isru"])), "extrair", Style.WATER))
 	for req: String in t.get("requires", []):
 		front.add_child(_flag("precisa de %s" % Texts.support_name(req), "raio", Style.WARN))
@@ -349,6 +385,15 @@ func _card(id: String, action_text: String, action_icon: String, enabled: bool, 
 	if t.has("isru"):
 		legend.append("Tira por ano a água do sítio +%d." % (1 - int(t["isru"])))
 	legend.append("Resiste a radiação até %d." % int(t.get("rad", 0)))
+	if game.complete() and t.has("material") and built == "terra":
+		var made: Dictionary = game.db.space[id]
+		var better: PackedStringArray = ["massa %d" % int(made["mass"]), "radiação %d" % int(made["rad"])]
+		if made.has("thruster"):
+			better.append("empuxo %d" % int(made["thruster"]["thrust"]))
+			better.append("gasto %s" % Game.num(float(made["thruster"]["consumption"])))
+		if made.has("isru"):
+			better.append("extração %d" % int(made["isru"]))
+		legend.append("Feita numa fábrica de %s: %s." % [t["material"], ", ".join(better)])
 	back.add_child(Style.para(" ".join(legend), 12, Style.DIM))
 	front.visible = not _flipped.has(id)
 	back.visible = _flipped.has(id)

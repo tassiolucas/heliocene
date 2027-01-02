@@ -21,10 +21,47 @@ const REASONS := {
 	"fora_de_sitio": "Só dá para extrair água pousado num sítio.",
 	"sem_extracao": "A nave não tem como tirar água deste sítio.",
 	"nave_vazia": "Monte a nave no hangar antes de abastecer.",
+	"baralho_vazio": "Esse baralho acabou.",
+	"mao_cheia": "Com {max} patentes ou mais na mão, não dá para entrar em leilão. Lance, venda ou descarte uma.",
+	"nao_e_sua_vez": "Agora é a vez de outro jogador dar lance.",
+	"lance_baixo": "O lance mínimo é {min}.",
+	"nao_e_produto": "Só dá para fazer isso com uma peça fabricada no espaço.",
+	"sem_prospeccao": "Nada aqui consegue prospectar: o sítio pede uma peça com índice de extração menor ou igual à água do lugar.",
+	"sitio_esgotado": "Já procuraram aqui e não havia nada. Dá para tirar água, mas não para construir.",
+	"sitio_tem_dono": "Este território já tem dono.",
+	"limite_territorios": "Você já tem {max} territórios, o máximo.",
+	"sem_territorio": "Você precisa reivindicar este sítio antes.",
+	"ja_tem_fabrica": "Já há uma fábrica aqui.",
+	"falta_robo": "Falta um robô funcionando aqui. Alguns pedem um gerador ou reator por perto.",
+	"falta_refinaria": "Falta uma refinaria funcionando aqui. A eletrólise pede energia, e o forno solar não serve no cinturão.",
+	"sem_fabrica": "Você não pode usar uma fábrica neste sítio.",
+	"material_errado": "Essa peça é feita de {material}, e este sítio é de {sitio}.",
+	"limite_postos": "Você já tem {max} postos, o máximo.",
+	"falta_frete": "O frete até a Terra custa {custo} tanques daqui, e o posto tem {tem}. Use a fábrica para encher o posto.",
+	"use_a_base": "Aqui as peças vão para a base.",
+	"sem_tanques": "Não há tanques guardados neste lugar.",
+	"gente_a_bordo": "Não dá para abandonar a tripulação. Leve-a para casa ou deixe-a numa colônia.",
+	"ja_tem_colonia": "Já há uma colônia aqui.",
+	"sem_gente": "É preciso ter tripulação no local.",
+	"nada_a_tomar": "Não há território de outro jogador aqui.",
+	"so_na_anarquia": "Tomar território só vale na anarquia ou para a Frota Rasante.",
+	"fabrica_protege": "Território com fábrica não pode ser tomado.",
+	"dono_defende": "O dono tem gente no local.",
+	"sem_defeito": "Não há defeito para consertar.",
+	"troca_sem_agua": "{quem} não tem essa água.",
+	"troca_sem_carta": "{quem} não tem essa patente.",
+	"troca_sem_fabrica": "{quem} não tem fábrica para ceder.",
+	"troca_vazia": "A proposta está vazia.",
 	"modulo_invalido": "Módulo não encontrado.",
 }
 
-const SUPPORTS := {"gerador": "um gerador"}
+const SUPPORTS := {"gerador": "um gerador", "energia": "um gerador ou reator"}
+
+const SEASONS := {
+	"azul": "Estação azul: pode haver anarquia, e aí qualquer um toma território sem gente.",
+	"amarela": "Estação amarela: pode haver corte de verbas, e cada um perde uma patente.",
+	"vermelha": "Estação vermelha: o Sol está agitado. A radiação piora e uma tempestade atinge quem voa.",
+}
 
 const KINDS := {
 	"orbita": "Órbita: pode parar aqui sem custo.",
@@ -127,6 +164,82 @@ static func event(ev: Dictionary) -> String:
 			return "Joga fora %s de combustível." % plural(ev["passos"], "passo", "passos")
 		"transfere":
 			return "%s vai para %s." % [ev["nome"], ev["destino"]]
+		"leilao":
+			return "%s abre leilão: %s." % [ev["quem"], ev["nome"]]
+		"lance":
+			return "%s oferece %d." % [ev["quem"], ev["valor"]]
+		"passa":
+			return "%s desiste." % ev["quem"]
+		"arremata":
+			var extra: String = "" if (ev["brinde"] as Array).is_empty() else " Leva junto: %s." % ", ".join(ev["brinde"])
+			if str(ev["para"]) == "":
+				return "%s fica com %s por %d.%s" % [ev["quem"], ev["nome"], ev["valor"], extra]
+			return "%s fica com %s e paga %d a %s.%s" % [ev["quem"], ev["nome"], ev["valor"], ev["para"], extra]
+		"vende":
+			return "%s vende a patente %s por %d." % [ev["quem"], ev["nome"], ev["valor"]]
+		"vende_produto":
+			return "%s vende um produto do espaço, %s, por %d." % [ev["quem"], ev["nome"], ev["valor"]]
+		"lanca_varias":
+			return "%s lança por %d de água: %s." % [ev["quem"], ev["custo"], ", ".join(ev["nomes"])]
+		"taxa":
+			return "%s recebe 1 de água de taxa." % ev["quem"]
+		"prospecta":
+			if not ev["achou"]:
+				return "%s procura em %s: tirou %d, precisava de até %d. O sítio está esgotado." % [ev["quem"], ev["em"], ev["dado"], ev["precisa"]]
+			return "%s achou recursos e reivindica %s." % [ev["quem"], ev["em"]]
+		"fabrica":
+			return "%s ergue uma fábrica em %s (%s)." % [ev["quem"], ev["em"], ev["material"]]
+		"produz":
+			return "%s fabrica %s em %s." % [ev["quem"], ev["nome"], ev["em"]]
+		"reabastece":
+			return "%s tira %d tanques da fábrica em %s." % [ev["quem"], ev["tanques"], ev["em"]]
+		"despacha":
+			return "%s manda %s de %s para a órbita da Terra. Frete: %d." % [ev["quem"], ev["nome"], ev["em"], ev["custo"]]
+		"posto":
+			return "%s fica num posto em %s." % [ev["nome"], ev["em"]]
+		"tanques":
+			return "%s para %s." % [plural(ev["tanques"], "tanque vai", "tanques vão"), ev["destino"]]
+		"desmonta":
+			return "%s desmonta o que tinha em %s. As patentes voltam para a mão." % [ev["quem"], ev["em"]]
+		"descarta":
+			return "%s descarta %s." % [ev["quem"], ev["nome"]]
+		"colonia":
+			return "%s funda uma colônia em %s." % [ev["quem"], ev["em"]]
+		"toma":
+			return "%s toma %s de %s!" % [ev["quem"], ev["em"], ev["de"]]
+		"conserta":
+			return "%s conserta o defeito em %s." % [ev["quem"], ev["em"]]
+		"defeito":
+			if (ev["perdidos"] as Array).is_empty():
+				return "O defeito de %s apareceu: dado %d. Nada quebrou." % [ev["quem"], ev["dado"]]
+			return "O defeito de %s apareceu: dado %d. Quebrou: %s." % [ev["quem"], ev["dado"], ", ".join(ev["perdidos"])]
+		"troca":
+			return "%s e %s fazem negócio: %s por %s." % [ev["quem"], ev["com"], ev["da"], ev["recebe"]]
+		"gloria":
+			return "%s leva a primeira tripulação à zona %s: glória!" % [ev["quem"], ev["zona"]]
+		"desfile":
+			return "%s trouxe a tripulação de volta. A glória de %s agora vale 2." % [ev["quem"], ev["zona"]]
+		"estacao":
+			return str(SEASONS[ev["cor"]])
+		"fim_industria":
+			return "Fim da partida."
+		"evento":
+			return _happening(ev)
 		"ano":
 			return "Começa o ano %d." % ev["ano"]
 	return str(ev)
+
+
+static func _happening(ev: Dictionary) -> String:
+	match str(ev["qual"]):
+		"inspiracao":
+			return "Inspiração: a patente de cima de cada baralho vai para o fundo."
+		"defeito":
+			return "Falha técnica: nenhuma nave sem gente para atingir." if (ev["quem"] as Array).is_empty() else "Falha técnica escondida numa pilha de: %s." % ", ".join(ev["quem"])
+		"explosao":
+			return "Explosão na plataforma: nada a perder." if (ev["perdidos"] as Array).is_empty() else "Explosão na plataforma. Voltam para a mão: %s." % ", ".join(ev["perdidos"])
+		"anarquia":
+			return "Anarquia! Até o fim da estação azul, qualquer um com gente no local toma território."
+		"cortes":
+			return "Corte de verbas: cada jogador descarta uma patente."
+	return "Tempestade solar, força %d: %s." % [ev["dado"], "ninguém perde nada" if (ev["perdidos"] as Array).is_empty() else "perdidos " + ", ".join(ev["perdidos"])]

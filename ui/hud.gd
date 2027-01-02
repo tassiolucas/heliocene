@@ -5,6 +5,7 @@ class_name Hud extends Control
 const VIEWS := [["corrida", "Terra e Marte"], ["terra", "Terra"], ["marte", "Marte"], ["venus", "Vênus"], ["cinturao", "Cinturão"], ["sistema", "Sistema inteiro"]]
 
 var game: Game
+var painel: Painel                # conteúdo próprio do jogo completo
 var targets: Dictionary = {}     # chave da dica -> botão
 var panel_kind := ""
 var log_lines: Array[String] = []
@@ -50,6 +51,7 @@ var _burn := {"cells": 0, "part": 0.0, "line": ""}
 
 func setup(p_game: Game) -> void:
 	game = p_game
+	painel = Painel.new(self)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_top()
@@ -150,12 +152,20 @@ func _build_dock() -> void:
 	_actions = Style.row(2)
 	_actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_dock_box.add_child(_actions)
-	for a: Array in [["hangar", "Hangar", "hangar", game.toggle_hangar], ["extract", "Extrair", "extrair", game.on_extract], ["income", "+1 água", "renda", game.on_income], ["end", "Passar ano", "ano", game.on_end_year]]:
+	for a: Array in [["hangar", "Hangar", "hangar", game.toggle_hangar], ["extract", "Extrair", "extrair", game.on_extract], ["income", "+1 água", "renda", _on_income], ["end", "Passar ano", "ano", game.on_end_year]]:
 		var b: Button = Style.button(a[1], a[2], a[3], "Doca")
 		b.custom_minimum_size = Vector2(84, 56)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_actions.add_child(b)
 		targets[a[0]] = b
+
+
+## No jogo completo a renda é só uma das operações do ano.
+func _on_income() -> void:
+	if game.complete():
+		toggle("operacao")
+	else:
+		game.on_income()
 
 
 func _build_panel() -> void:
@@ -307,6 +317,8 @@ func _fill_panel() -> void:
 		return
 	Style.clear(_body)
 	_panel_sub.visible = false
+	if game.complete() and painel.fill(panel_kind):
+		return
 	match panel_kind:
 		"destino":
 			_fill_destination()
@@ -395,7 +407,11 @@ func _fill_destination() -> void:
 		var gain: int = GameRules.yield_at(game.db, game.ship(), id)
 		if not game.ship().modules.is_empty():
 			_body.add_child(_line("extrair", "Sua nave tira %d de água por ano daqui" % gain if gain > 0 else "Sua nave não tira água daqui", Style.WATER if gain > 0 else Style.DIM))
+		if game.complete():
+			painel.site_info(id)
 	var ship: StackState = game.ship()
+	if game.complete():
+		painel.site_jobs(id)
 	if id == ship.node and not ship.modules.is_empty():
 		_note("A nave está aqui.", "certo", Style.TEAL)
 		var gain: int = GameRules.yield_at(game.db, ship, id)
@@ -413,7 +429,7 @@ func _fill_destination() -> void:
 			targets["fly%d" % k] = b
 			_body.add_child(b)
 		if risky:
-			var cost: int = int(game.db.rules.get("safety_cost", 4))
+			var cost: int = Industry.safety_cost(game.db, game.state, game.seat())
 			var most := 0
 			for leg: Flight.Leg in game.options:
 				most = maxi(most, leg.risks)
@@ -566,7 +582,7 @@ func _fill_ship() -> void:
 	elif engines.size() > 1:
 		_body.add_child(Style.label("Motor em uso", 13, Style.DIM, 650))
 	for i in engines:
-		var t: Dictionary = game.db.tech(s.modules[i].tech_id)
+		var t: Dictionary = game.db.of(s.modules[i])
 		var rep: Dictionary = Flight.thrust_report(game.db, s, i, game.afterburn and i == game.engine)
 		var line: String = "empuxo %d · gasta %s por queima" % [int(rep["net"]), Game.num(float(rep["consumption"]))] if rep["ok"] else (rep["verdict"] as Verdict).text()
 		_body.add_child(_switch("%s\n%s" % [t["name"], line], "empuxo", i == game.engine, func(_on: bool) -> void: game.use_engine(i)))
@@ -594,7 +610,10 @@ func refresh() -> void:
 	if _water_value >= 0 and _water_value != p.water:
 		_bump(_water_chip, Style.WATER if p.water > _water_value else Style.WARN)
 	_water_value = p.water
-	(targets["income"] as Button).disabled = p.operation_done
+	var income: Button = targets["income"]
+	income.text = "Operação" if game.complete() else "+1 água"
+	income.icon = Style.icon("certo" if game.complete() and p.operation_done else ("refinaria" if game.complete() else "renda"))
+	income.disabled = p.operation_done and not game.complete()
 	var dig: Button = targets["extract"]
 	var gain: int = GameRules.yield_at(game.db, game.ship(), game.ship().node)
 	dig.visible = gain > 0
@@ -682,6 +701,35 @@ func _draw_gauge() -> void:
 
 # ------------------------------------------------------------------ missão
 ## Corrida: de quem é a vez e o que falta trazer.
+func _show_complete() -> void:
+	var st: GameState = game.state
+	_mission.visible = true
+	_mission_button.visible = true
+	_hint = ""
+	game.map_view.hint_node = ""
+	_mission_dots.queue_redraw()
+	_mission_title.text = "%s · %s" % ["Anarquia" if st.anarchy else "Estação " + Industry.season(st), "último ano" if st.year >= st.limit else "%d/%d" % [st.year, st.limit]]
+	if st.over:
+		_mission_title.text = "Fim da partida"
+		_mission_text.text = ""
+		_set_mission_button("Resultado", "trofeu")
+		_action = game.menu.show_page.bind("fim")
+		return
+	if not game.can_act():
+		_mission_title.text = "Vez de %s · ano %d" % [st.players[st.current].name, st.year]
+		if not st.auction.is_empty():
+			_mission_title.text = "Leilão · ano %d" % st.year
+		_mission_text.text = game.rodada.line if game.rodada.line != "" else "Planejando…"
+		_mission_button.visible = false
+		return
+	var a: Dictionary = painel.advice()
+	_mission_text.text = a["text"]
+	_mission_button.visible = str(a["button"]) != ""
+	if _mission_button.visible:
+		_set_mission_button(a["button"], a["icon"])
+		_action = a["action"]
+
+
 func _show_race() -> void:
 	var st: GameState = game.state
 	var p: PlayerState = game.player()
@@ -764,6 +812,9 @@ func _show_mission() -> void:
 
 
 func _tell_mission() -> void:
+	if game.complete():
+		_show_complete()
+		return
 	if game.state.scenario == "corrida":
 		_show_race()
 		return
@@ -912,7 +963,7 @@ func _away() -> bool:
 # ------------------------------------------------------------------ alvos do guia
 ## Onde está na tela aquilo de que o guia fala.
 func spot(key: String) -> Rect2:
-	var c: Control = {"agua": _water_chip, "medidor": _gauge, "missao": _mission}.get(key, targets.get(key))
+	var c: Control = {"agua": _water_chip, "medidor": _gauge, "missao": _mission, "placar": _score_button}.get(key, targets.get(key))
 	if key == "nave":
 		return game.map_view.ship_rect()
 	if key.begins_with("no:"):
@@ -960,6 +1011,14 @@ func _on_mission_button() -> void:
 
 
 func _draw_dots() -> void:
+	if game.complete():   # o ciclo do Sol: doze anos, três estações; os mais altos têm acontecimento
+		var y: int = (game.state.year - 1) % 12
+		var cw: float = (_mission_dots.size.x - 3.0 * 11.0) / 12.0
+		for i in 12:
+			var cc: Color = Painel.season_color(["azul", "amarela", "vermelha"][i / 4])
+			var tall: float = 5.0 if (game.db.pack["industry"]["event_years"] as Array).any(func(e: Variant) -> bool: return int(e) == i + 1) else 3.0
+			_mission_dots.draw_style_box(Style.box(Color(cc, 1.0 if i == y else 0.3), 2), Rect2(float(i) * (cw + 3.0), 5.0 - tall, cw, tall))
+		return
 	if game.state.scenario == "corrida":
 		var goals: Array = Race.targets(game.db, game.state)
 		var gw: float = (_mission_dots.size.x - 4.0 * float(goals.size() - 1)) / float(goals.size())

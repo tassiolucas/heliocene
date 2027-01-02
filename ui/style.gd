@@ -19,7 +19,7 @@ const SKINS := [
 		"TITLE": "ffffff", "TITLE_SHADOW": "00000099",
 		"strong": ["5ee0c0", "04231c", "00000000"], "golden": ["ffe08a", "2b2104", "00000000"],
 		"types": {"tripulacao": "6cc4ff", "propulsor": "f8b26a", "gerador": "7be08f", "carga": "b3bfd2", "robo": "ff9a8a", "refinaria": "f3d35e", "reator": "d59bff", "radiador": "6fe3e1"},
-		"players": ["ffe08a", "5ec8ff", "ff8fb0", "a5e86b"],
+		"players": ["ffe08a", "5ec8ff", "ff8fb0", "a5e86b", "c9a2ff"],
 	},
 	{   # esquema em neon: preto e traço de luz
 		"INK": "eef4ff", "SOFT": "c6d6f2", "DIM": "8ea3c9", "PANEL": "000000f2", "RAISED": "000000", "LINE": "2f5b93",
@@ -29,7 +29,7 @@ const SKINS := [
 		"TITLE": "ffffff", "TITLE_SHADOW": "3aa0ff73",
 		"strong": ["04261f", "4fe9c4", "4fe9c4"], "golden": ["2a2204", "ffd84d", "ffd84d"],
 		"types": {"tripulacao": "6cc4ff", "propulsor": "ff9d4d", "gerador": "6df08c", "carga": "b3bfd2", "robo": "ff7f9c", "refinaria": "ffd84d", "reator": "d58bff", "radiador": "4fe9e4"},
-		"players": ["ffd84d", "5ec8ff", "ff7fb0", "9df05a"],
+		"players": ["ffd84d", "5ec8ff", "ff7fb0", "9df05a", "c58bff"],
 	},
 	{   # gravura de patente: papel e tinta
 		"INK": "1b1a17", "SOFT": "3b372d", "DIM": "625b4b", "PANEL": "efe8d6fa", "RAISED": "efe8d6", "LINE": "1b1a1799",
@@ -39,7 +39,7 @@ const SKINS := [
 		"TITLE": "1b1a17", "TITLE_SHADOW": "00000000",
 		"strong": ["1b1a17", "efe8d6", "00000000"], "golden": ["8a3a10", "fff6e4", "00000000"],
 		"types": {"tripulacao": "1d5f94", "propulsor": "a8480c", "gerador": "1f7438", "carga": "5d5647", "robo": "a82546", "refinaria": "806000", "reator": "7a2bb0", "radiador": "0c7673"},
-		"players": ["8a5a00", "1d5f94", "a82546", "1f7438"],
+		"players": ["8a5a00", "1d5f94", "a82546", "1f7438", "7a2bb0"],
 	},
 ]
 

@@ -41,6 +41,7 @@ var route: Array[String] = []    # espaços da rota em prévia
 var selected: String = ""
 var ship_node: String = ""
 var base_node: String = ""
+var site_marks: Dictionary = {}    # sítio -> {"color", "factory", "colony"}; cor transparente: esgotado
 var hint_node: String = ""       # espaço que a missão manda clicar
 
 var target := Vector3(9.5, 0, 24.0)
@@ -179,7 +180,7 @@ func set_rivals(list: Array) -> void:
 
 
 func _pose_rivals() -> void:
-	var spots := [Vector2(-62, -50), Vector2(66, -46), Vector2(-66, 48)]
+	var spots := [Vector2(-62, -50), Vector2(66, -46), Vector2(-66, 48), Vector2(70, 52)]
 	var k: float = _ship_scale()
 	for i in _rivals.size():
 		var r: Dictionary = _rivals[i]
