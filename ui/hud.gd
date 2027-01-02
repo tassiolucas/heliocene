@@ -59,7 +59,7 @@ func setup(p_game: Game) -> void:
 	add_child(_toasts)
 	_glow = Panel.new()
 	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_glow.add_theme_stylebox_override("panel", Style.box(Color(Style.GOLD, 0.10), 16, Style.GOLD, 0.0, 3))
+	_glow.add_theme_stylebox_override("panel", Style.box(Color(Style.SIGNAL, 0.10), 16, Style.SIGNAL, 0.0, 3))
 	_glow.visible = false
 	_glow.z_index = 5
 	add_child(_glow)
@@ -357,13 +357,13 @@ func _fill_score() -> void:
 	for i in Race.ranking(game.state):
 		var p: PlayerState = game.state.players[i]
 		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", Style.box(Style.RAISED, 14, Color(Menu.CORES[i], 0.9 if i == game.state.current else 0.35), 10, 2))
+		card.add_theme_stylebox_override("panel", Style.box(Style.RAISED, 14, Color(Style.PLAYERS[i], 0.9 if i == game.state.current else 0.35), 10, 2))
 		_body.add_child(card)
 		var v: VBoxContainer = Style.col(4)
 		card.add_child(v)
 		var h: HBoxContainer = Style.row(8)
 		v.add_child(h)
-		h.add_child(Style.para(p.name + (" · joga agora" if i == game.state.current and not game.state.over else ""), 17, Menu.CORES[i], 750))
+		h.add_child(Style.para(p.name + (" · joga agora" if i == game.state.current and not game.state.over else ""), 17, Style.PLAYERS[i], 750))
 		h.add_child(Style.stat("agua", str(p.water), Style.WATER, 15))
 		for t: Dictionary in goals:
 			var id: String = t["id"]
@@ -495,7 +495,7 @@ func _note(text: String, icon_id: String, color: Color) -> void:
 func _route_button(title: String, leg: Flight.Leg, action: Callable) -> Button:
 	var b: Button = Style.button("", "", action)
 	b.custom_minimum_size = Vector2(0, 70)
-	b.add_theme_stylebox_override("normal", Style.box(Color("12352f"), 14, Style.TEAL, 10, 2))
+	b.add_theme_stylebox_override("normal", Style.box(Style.ON, 14, Style.TEAL, 10, 2))
 	var h: HBoxContainer = Style.row(10)
 	b.add_child(h)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
@@ -516,8 +516,8 @@ func _route_button(title: String, leg: Flight.Leg, action: Callable) -> Button:
 	if not hurt.is_empty():
 		b.custom_minimum_size.y = 94
 		var r: HBoxContainer = Style.row(5)
-		r.add_child(Style.pic("radiacao", 17, Color("c4a5ff")))
-		var l: Label = Style.label("pode perder: " + ", ".join(hurt), 13, Color("d9c6ff"), 600)
+		r.add_child(Style.pic("radiacao", 17, Style.RAD))
+		var l: Label = Style.label("pode perder: " + ", ".join(hurt), 13, Style.RAD.lerp(Style.INK, 0.4), 600)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		r.add_child(l)
@@ -529,7 +529,7 @@ func _route_button(title: String, leg: Flight.Leg, action: Callable) -> Button:
 func _switch(text: String, icon_id: String, on: bool, action: Callable) -> Button:
 	var b: Button = Style.button("", "", func() -> void: action.call(not on))
 	b.custom_minimum_size = Vector2(0, 58)
-	b.add_theme_stylebox_override("normal", Style.box(Color("3a3216") if on else Style.RAISED, 14, Style.GOLD if on else Style.LINE, 10, 2 if on else 1))
+	b.add_theme_stylebox_override("normal", Style.box(Style.ON_GOLD if on else Style.RAISED, 14, Style.GOLD if on else Style.LINE, 10, 2 if on else 1))
 	var h: HBoxContainer = Style.row(10)
 	b.add_child(h)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
@@ -670,13 +670,13 @@ func _draw_gauge() -> void:
 	var cw: float = (w - 16.0 - gap * float(cells - 1)) / float(cells)
 	for i in cells:
 		var r := Rect2(8.0 + float(i) * (cw + gap), 9.0, cw, 18.0)
-		_gauge.draw_style_box(Style.box(Color(1, 1, 1, 0.09), 6), r)
+		_gauge.draw_style_box(Style.box(Style.FAINT, 6), r)
 		if i < full:
 			_gauge.draw_style_box(Style.box(Style.WATER, 6), r)
-			_gauge.draw_texture_rect(Style.icon("queima"), Rect2(r.get_center() - Vector2(7, 7), Vector2(14, 14)), false, Color("0b2036"))
+			_gauge.draw_texture_rect(Style.icon("queima"), Rect2(r.get_center() - Vector2(7, 7), Vector2(14, 14)), false, Style.ON_WATER)
 		elif i == full and float(_burn["part"]) > 0.02:
 			_gauge.draw_style_box(Style.box(Color(Style.WATER, 0.45), 6), Rect2(r.position, Vector2(maxf(8.0, cw * float(_burn["part"])), 18.0)))
-	_gauge.draw_string(Style.font(650), Vector2(8, 46), str(_burn["line"]), HORIZONTAL_ALIGNMENT_CENTER, w - 16.0, 14, Style.INK)
+	_gauge.draw_string(Style.tag_font(650), Vector2(8, 46), str(_burn["line"]), HORIZONTAL_ALIGNMENT_CENTER, w - 16.0, 14, Style.INK)
 
 
 # ------------------------------------------------------------------ missão
@@ -793,12 +793,12 @@ func _tell_mission() -> void:
 	else:
 		var step: Dictionary = list[at]
 		if bool(step.get("guide", false)) and _away() and game.db.map.nodes[game.ship().node]["body"] != "terra":
-			_show_return("Volta para a Terra", "" if not _why_open else "[color=#93a3bf]%s[/color]" % step["why"])
+			_show_return("Volta para a Terra", "" if not _why_open else "[color=#%s]%s[/color]" % [Style.DIM.to_html(false), step["why"]])
 			_mission_dots.queue_redraw()
 			return
 		_word = str(step.get("word", ""))
 		_mission_title.text = str(step["title"])
-		_mission_text.text = str(step["text"]) + ("\n[color=#93a3bf]%s[/color]" % step["why"] if _why_open else "")
+		_mission_text.text = str(step["text"]) + ("\n[color=#%s]%s[/color]" % [Style.DIM.to_html(false), step["why"]] if _why_open else "")
 		var node: String = str(step.get("hint_node", ""))
 		game.map_view.hint_node = node
 		_hint = str(step.get("hint_button", ""))
@@ -964,13 +964,13 @@ func _draw_dots() -> void:
 		var gw: float = (_mission_dots.size.x - 4.0 * float(goals.size() - 1)) / float(goals.size())
 		for i in goals.size():
 			var id: String = goals[i]["id"]
-			var gc: Color = Style.TEAL if game.player().delivered.has(id) else (Style.GOLD if game.player().aboard.has(id) else Color(1, 1, 1, 0.14))
+			var gc: Color = Style.TEAL if game.player().delivered.has(id) else (Style.GOLD if game.player().aboard.has(id) else Style.FAINT)
 			_mission_dots.draw_style_box(Style.box(gc, 2), Rect2(float(i) * (gw + 4.0), 0, gw, 4))
 		return
 	var n: int = Mission.steps(game.db, game.state.scenario).size()
 	var w: float = (_mission_dots.size.x - 4.0 * float(n - 1)) / maxf(1.0, float(n))
 	for i in n:
-		var c: Color = Style.TEAL if i < game.state.mission_step else (Style.GOLD if i == game.state.mission_step else Color(1, 1, 1, 0.14))
+		var c: Color = Style.TEAL if i < game.state.mission_step else (Style.GOLD if i == game.state.mission_step else Style.FAINT)
 		_mission_dots.draw_style_box(Style.box(c, 2), Rect2(float(i) * (w + 4.0), 0, w, 4))
 
 
@@ -979,7 +979,7 @@ func toast(text: String, warn: bool = false) -> void:
 	log_lines.append(text)
 	var box := PanelContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_stylebox_override("panel", Style.box(Color("3b2414") if warn else Color("14233f"), 12, Style.WARN if warn else Color("36507f"), 9))
+	box.add_theme_stylebox_override("panel", Style.box(Style.NOTE_WARN if warn else Style.NOTE, 12, Style.WARN if warn else Style.NOTE_LINE, 9))
 	var h: HBoxContainer = Style.row(8)
 	box.add_child(h)
 	h.add_child(Style.pic("aviso" if warn else "info", 20, Style.WARN if warn else Style.WATER))

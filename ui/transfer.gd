@@ -95,11 +95,11 @@ func _ready() -> void:
 	h.add_child(box)
 	var v: VBoxContainer = Style.col(2)
 	box.add_child(v)
-	_title = Style.para("", 20, Style.INK, 800)
+	_title = Style.para("", 20, Style.SKY_INK, 800)
 	v.add_child(_title)
 	_phase = Style.para("", 15, COL_PATH, 600)
 	v.add_child(_phase)
-	_stats = Style.para("", 14, Style.DIM, 600)
+	_stats = Style.para("", 14, Style.SKY_DIM, 600)
 	v.add_child(_stats)
 	_speed = Style.button("Acelerar", "", func() -> void:
 		fast = not fast
@@ -654,7 +654,7 @@ func _draw_over() -> void:
 			_tag(e[1], _world_name(d["id"]), e[2], _radius_px(e[1], d["size"]) + 20.0, 17)
 			if d["perto"] != "":
 				var near: Vector3 = (_models[d["perto"]] as Node3D).position
-				_tag(near, _world_name(d["perto"]), Style.DIM, _radius_px(near, float(SIZES[d["perto"]]) * 1.3) + 18.0)
+				_tag(near, _world_name(d["perto"]), Style.SKY_DIM, _radius_px(near, float(SIZES[d["perto"]]) * 1.3) + 18.0)
 	for o: Dictionary in _others:
 		_tag(o["now"], _world_name(o["id"]), Color(0.7, 0.77, 0.9, 0.8), _radius_px(o["now"], SIZES[o["id"]]) + 16.0, 13)
 	# Ponto mais perto e mais longe do centro, e onde o destino vai estar.

@@ -1,6 +1,7 @@
 class_name Menu extends Control
 ## Menu de abertura sobre o Sistema Solar girando. Uma página por vez.
 
+## Cores dos jogadores sobre o mapa; nos painéis, Style.PLAYERS.
 const CORES := [Color("ffe08a"), Color("5ec8ff"), Color("ff8fb0"), Color("a5e86b")]
 const NIVEIS := ["Fácil", "Normal", "Difícil"]
 const NOMES_ROBO := ["Vega", "Orion", "Lyra"]
@@ -23,6 +24,8 @@ var _shade: ColorRect
 var _scroll: ScrollContainer
 var _box: VBoxContainer
 var _wide := 520.0
+var card := ""                          # carta aberta na coleção
+var kind := ""                          # tipo escolhido na coleção; vazio mostra todos
 var _ask := ""                          # partida esperando confirmação para apagar
 
 
@@ -30,7 +33,7 @@ func setup(p_game: Game) -> void:
 	game = p_game
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_shade = ColorRect.new()
-	_shade.color = Color(0.02, 0.035, 0.07, 0.55)
+	_shade.color = Style.SHADE
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_shade)
 	_scroll = ScrollContainer.new()
@@ -46,13 +49,26 @@ func setup(p_game: Game) -> void:
 	pad.mouse_filter = Control.MOUSE_FILTER_PASS
 	for side in ["left", "right", "top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, 14)
-	center.add_child(pad)
+	if Style.skin == Style.GRAVURA:   # a página é uma folha de papel sobre o espaço
+		var sheet := PanelContainer.new()
+		sheet.mouse_filter = Control.MOUSE_FILTER_PASS
+		sheet.add_theme_stylebox_override("panel", Style.box(Style.PANEL, 14, Style.INK, 8))
+		Style.draft(sheet, true)
+		var edge := MarginContainer.new()
+		edge.mouse_filter = Control.MOUSE_FILTER_PASS
+		for side in ["left", "right", "top", "bottom"]:
+			edge.add_theme_constant_override("margin_" + side, 8)
+		center.add_child(edge)
+		edge.add_child(sheet)
+		sheet.add_child(pad)
+	else:
+		center.add_child(pad)
 	_box = Style.col(12)
 	pad.add_child(_box)
 
 
 func arrange() -> void:
-	_wide = minf(size.x - 28.0, 620.0)
+	_wide = minf(size.x - (60.0 if Style.skin == Style.GRAVURA else 28.0), 620.0)
 	_box.custom_minimum_size.x = _wide
 	if visible:
 		show_page(page)
@@ -73,6 +89,8 @@ func show_page(id: String) -> void:
 		"entrar": _page_join()
 		"salvas": _page_saves()
 		"opcoes": _page_options()
+		"cartas": _page_cards()
+		"carta": _page_card()
 		"passar": _page_pass()
 		"fim": _page_results()
 	if changed:
@@ -97,7 +115,7 @@ func _head(text: String, back: String) -> void:
 
 
 func _title(text: String) -> void:
-	_box.add_child(Style.label(text, 14, Style.DIM, 700))
+	_box.add_child(Style.tag(text, 14))
 
 
 ## Botão grande com ícone, título e uma linha curta de explicação.
@@ -105,7 +123,7 @@ func _big(text: String, sub: String, icon_id: String, action: Callable, color: C
 	var b: Button = Style.button("", "", action)
 	b.custom_minimum_size = Vector2(0, 72)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_stylebox_override("normal", Style.box(Color(0.06, 0.09, 0.16, 0.92), 16, Color(color, 0.65), 12, 2))
+	b.add_theme_stylebox_override("normal", Style.box(Style.CARD, 16, Color(color, 0.65), 12, 2))
 	var h: HBoxContainer = Style.row(14)
 	b.add_child(h)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 14)
@@ -145,15 +163,18 @@ func _say_notice() -> void:
 
 # ------------------------------------------------------------------ início
 func _page_home() -> void:
-	var title: Label = Style.label("HELIOCENE", 58 if _wide > 420.0 else 46, Color.WHITE, 850)
+	var title: Label = Style.label("HELIOCENE", 58 if _wide > 420.0 else 46, Style.TITLE, 850)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
-	title.add_theme_constant_override("shadow_offset_y", 3)
+	title.add_theme_color_override("font_shadow_color", Style.TITLE_SHADOW)
+	title.add_theme_constant_override("shadow_offset_y", 0 if Style.skin == Style.NEON else 3)
+	if Style.skin == Style.NEON:
+		title.add_theme_constant_override("shadow_offset_x", 0)
+		title.add_theme_constant_override("shadow_outline_size", 14)
 	_box.add_child(title)
 	var motto: Label = Style.label("Race for the Solar System", 20 if _wide > 420.0 else 17, Style.GOLD, 650)
 	motto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(motto)
-	var sub: Label = Style.para("Monte a nave, calcule o combustível e corra pelo Sistema Solar.", 16, Color("cfd9ea"), 550)
+	var sub: Label = Style.para("Monte a nave, calcule o combustível e corra pelo Sistema Solar.", 16, Style.SOFT, 550)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(sub)
 	_say_notice()
@@ -164,11 +185,84 @@ func _page_home() -> void:
 		_box.add_child(_big("Continuar", "%s · ano %d" % [s["titulo"], s["ano"]], "ano", game.load_game.bind(s["id"]), Style.GOLD))
 	_box.add_child(_big("Jogar sozinho", "Corrida contra robôs", "foguete", show_page.bind("sozinho")))
 	_box.add_child(_big("Jogar com amigos", "No mesmo aparelho ou com código de sala", "tripulacao", show_page.bind("amigos"), Style.WATER))
-	_box.add_child(_big("Aprender a jogar", "Passo a passo: Marte, ida e volta", "livro", game.start_guided.bind("corrida_marte"), Color("c4a5ff")))
+	_box.add_child(_big("Aprender a jogar", "Passo a passo: Marte, ida e volta", "livro", game.start_guided.bind("corrida_marte"), Style.RAD))
+	_box.add_child(_big("Cartas", "As %d tecnologias ilustradas" % game.db.cards.size(), "cartas", show_page.bind("cartas"), Style.WARN))
 	var h: HBoxContainer = Style.row(8)
 	_box.add_child(h)
 	for a: Array in [["Voo livre", "mapa", game.start_guided.bind("voo_livre")], ["Partidas", "salvar", show_page.bind("salvas")], ["Opções", "menu", show_page.bind("opcoes")]]:
 		var b: Button = Style.button(a[0], a[1] if _wide > 420.0 else "", a[2])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(b)
+
+
+# ------------------------------------------------------------------ cartas
+func _card_list() -> Array:
+	return game.db.cards.filter(func(c: Dictionary) -> bool: return kind == "" or str(c["kind"]) == kind)
+
+
+func _page_cards() -> void:
+	_head("Cartas", "inicio")
+	var chips := HFlowContainer.new()
+	chips.add_theme_constant_override("h_separation", 8)
+	chips.add_theme_constant_override("v_separation", 8)
+	_box.add_child(chips)
+	for k: Dictionary in [{"id": "", "name": "Todas"}] + game.db.kinds:
+		chips.add_child(Style.button(str(k["name"]), "", func() -> void:
+			kind = str(k["id"])
+			show_page("cartas"), "Forte" if kind == str(k["id"]) else ""))
+	for k: Dictionary in game.db.kinds:
+		if str(k["id"]) == kind:
+			_box.add_child(Style.para(str(k["text"]), 15, Style.SOFT))
+	var g := GridContainer.new()
+	g.columns = maxi(2, int(_wide / 190.0))
+	g.add_theme_constant_override("h_separation", 10)
+	g.add_theme_constant_override("v_separation", 10)
+	_box.add_child(g)
+	for c: Dictionary in _card_list():
+		g.add_child(Carta.small(game.db, c, func() -> void:
+			card = str(c["id"])
+			show_page("carta")))
+
+
+## Uma carta em tamanho grande, com o que ela faz e as vizinhas.
+func _page_card() -> void:
+	var list: Array = _card_list()
+	var at := 0
+	for i in list.size():
+		if str(list[i]["id"]) == card:
+			at = i
+	var c: Dictionary = list[at]
+	var tint: Color = Carta.color(str(c["kind"]))
+	_head(game.db.kind_name(str(c["kind"])) if not Style.technical() else "Cartas", "cartas")
+	var frame := PanelContainer.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_PASS
+	var look: StyleBoxFlat = Style.box(Style.RAISED, 20, tint, 14, 2)
+	if not Style.technical():
+		look.border_width_top = 7
+	frame.add_theme_stylebox_override("panel", look)
+	_box.add_child(frame)
+	var v: VBoxContainer = Style.col(10)
+	frame.add_child(v)
+	if Style.technical():
+		v.add_child(Carta.header(game.db, c))
+	v.add_child(Carta.big(game.db, str(c["id"]), minf(_wide - 32.0, maxf(size.y * 0.7, 330.0))))
+	v.add_child(Style.para(str(c["name"]), 24, Style.INK, 800))
+	v.add_child(Carta.stats(c, 20))
+	v.add_child(Style.para(str(c["text"]), 16, Style.SOFT))
+	var legend: String = "Massa: o que custa lançar e pesa na viagem. Resiste a radiação até %d." % int(c["rad"])
+	if c.has("thruster"):
+		legend = "Empuxo: quantas queimas por ano. Gasto: passos de água por queima. " + legend
+	v.add_child(Style.para(legend, 14, Style.DIM))
+	for req: String in c.get("requires", []):
+		v.add_child(Style.para("Precisa de %s na mesma nave." % Texts.support_name(req), 15, Style.WARN, 650))
+	if not bool(c["playable"]):
+		v.add_child(Style.para("Esta carta ainda não entra nas partidas; os números são provisórios.", 14, Style.DIM))
+	var h: HBoxContainer = Style.row(10)
+	_box.add_child(h)
+	for a: Array in [["Anterior", -1], ["Próxima", 1]]:
+		var b: Button = Style.button(a[0], "", func() -> void:
+			card = str(list[posmod(at + int(a[1]), list.size())]["id"])
+			show_page("carta"))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(b)
 
@@ -192,7 +286,7 @@ func _goal_cards() -> void:
 		b.custom_minimum_size = Vector2(0, 118)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.clip_contents = true
-		b.add_theme_stylebox_override("normal", Style.box(Color("12352f") if on else Color(0.06, 0.09, 0.16, 0.92), 16, Style.TEAL if on else Style.LINE, 8, 3 if on else 1))
+		b.add_theme_stylebox_override("normal", Style.box(Style.ON if on else Style.CARD, 16, Style.TEAL if on else Style.LINE, 8, 3 if on else 1))
 		var v: VBoxContainer = Style.col(4)
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		b.add_child(v)
@@ -267,10 +361,10 @@ func _page_solo() -> void:
 func _seat_row(name_: String, index: int, kind: String, change: Callable, remove: Callable, rename: Callable = Callable()) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
-	card.add_theme_stylebox_override("panel", Style.box(Color(0.06, 0.09, 0.16, 0.92), 14, Color(CORES[index], 0.6), 8))
+	card.add_theme_stylebox_override("panel", Style.box(Style.CARD, 14, Color(Style.PLAYERS[index], 0.6), 8))
 	var h: HBoxContainer = Style.row(10)
 	card.add_child(h)
-	h.add_child(Style.pic("foguete", 24, CORES[index]))
+	h.add_child(Style.pic("foguete", 24, Style.PLAYERS[index]))
 	if rename.is_valid():
 		var b: Button = Style.button(name_, "", rename, "Doca")
 		b.add_theme_font_size_override("font_size", 17)
@@ -375,7 +469,7 @@ func _page_local() -> void:
 func _page_room() -> void:
 	_head("Sala", "amigos")
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", Style.box(Color(0.06, 0.09, 0.16, 0.95), 18, Style.WATER, 14, 2))
+	card.add_theme_stylebox_override("panel", Style.box(Style.CARD, 18, Style.WATER, 14, 2))
 	_box.add_child(card)
 	var v: VBoxContainer = Style.col(8)
 	card.add_child(v)
@@ -497,9 +591,34 @@ func _option(title_: String, key: String, items: Array) -> void:
 		show_page(page))
 
 
+## As três artes lado a lado, com a mesma carta em cada uma.
+func _art_choice() -> void:
+	_title("ARTE DAS CARTAS E DOS MENUS")
+	var h: HBoxContainer = Style.row(8)
+	_box.add_child(h)
+	for i in Carta.STYLES.size():
+		var on: bool = i == Style.skin
+		var b: Button = Style.button("", "", func() -> void:
+			Partidas.opcoes["arte"] = i
+			Partidas.gravar_opcoes()
+			game.apply_options())
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = ((_wide - 16.0) / 3.0 - 16.0) / 1.15 + 42.0
+		b.add_theme_stylebox_override("normal", Style.box(Style.ON if on else Style.CARD, 14, Style.TEAL if on else Style.LINE, 7, 3 if on else 1))
+		h.add_child(b)
+		var v: VBoxContainer = Style.col(4)
+		b.add_child(v)
+		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+		v.add_child(Carta.art("motor_ionico", 8.0, 1.15, i))
+		var l: Label = Style.tag(Carta.STYLES[i][0], 15, Style.INK)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+
+
 func _page_options() -> void:
 	_head("Opções", "inicio")
 	_name_row()
+	_art_choice()
 	_option("CENAS DE VOO", "cenas", ["De todos", "Só minhas", "Nenhuma"])
 	_option("ROBÔS", "ritmo", ["Com calma", "Normal", "Rápidos"])
 	_option("TAMANHO DA INTERFACE", "texto", ["Menor", "Padrão", "Maior"])
@@ -528,8 +647,8 @@ func ask_pass(who: int, action: Callable) -> void:
 
 func _page_pass() -> void:
 	var who: int = int(seats[0]["i"])
-	_box.add_child(Style.pic("foguete", 90, CORES[who]))
-	var l: Label = Style.para("Vez de %s" % game.state.players[who].name, 34, CORES[who], 800)
+	_box.add_child(Style.pic("foguete", 90, Style.PLAYERS[who]))
+	var l: Label = Style.para("Vez de %s" % game.state.players[who].name, 34, Style.PLAYERS[who], 800)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(l)
 	var t: Label = Style.para("Passe o aparelho. Ano %d." % game.state.year, 17, Style.DIM)
@@ -544,7 +663,7 @@ func _page_results() -> void:
 	var st: GameState = game.state
 	var won: Array[int] = Race.winners(st)
 	var names: Array = won.map(func(i: int) -> String: return st.players[i].name)
-	var t: Label = Style.para("%s venceu!" % names[0] if won.size() == 1 else "Empate: %s" % " e ".join(PackedStringArray(names)), 36, CORES[won[0]], 850)
+	var t: Label = Style.para("%s venceu!" % names[0] if won.size() == 1 else "Empate: %s" % " e ".join(PackedStringArray(names)), 36, Style.PLAYERS[won[0]], 850)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(t)
 	var sub: Label = Style.para("%s · %d anos" % [Race.goals(game.db)[st.goal]["name"], st.year], 16, Style.DIM)
@@ -554,7 +673,7 @@ func _page_results() -> void:
 	for i in Race.ranking(st):
 		var p: PlayerState = st.players[i]
 		var info: String = "completou no ano %d" % p.finished if p.finished > 0 else Texts.plural(p.delivered.size(), "amostra entregue", "amostras entregues")
-		_box.add_child(_big("%dº  %s" % [pos, p.name], "%s · %d de água%s" % [info, p.water, " · perdeu %s" % Texts.plural(p.losses, "nave", "naves") if p.losses > 0 else ""], "certo" if won.has(i) else "foguete", Callable(), CORES[i]))
+		_box.add_child(_big("%dº  %s" % [pos, p.name], "%s · %d de água%s" % [info, p.water, " · perdeu %s" % Texts.plural(p.losses, "nave", "naves") if p.losses > 0 else ""], "certo" if won.has(i) else "foguete", Callable(), Style.PLAYERS[i]))
 		pos += 1
 	if not game.rede.ativa:
 		_box.add_child(Style.button("Jogar de novo", "recomecar", game.rematch, "Forte"))

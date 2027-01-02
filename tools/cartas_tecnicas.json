@@ -1,0 +1,44 @@
+{
+ "sobre": "Como foram feitas as artes em neon e gravura: FLUX.2 klein 4B, 1024x1024, sem imagem de referência. O pedido é o estilo junto com a descrição da carta. Semente 5, salvo as listadas. tools/cartas_tecnicas.py prepara as figuras para o jogo.",
+ "estilos": {
+  "neon": "Ultra-detailed technical cutaway schematic from a far-future starship engineering manual: crisp thin luminous linework over dark translucent metal, sliced open to show the internal parts, color-coded components (cyan coolant lines, magenta plasma, amber hot metal, white structure), drawn on a pure black background with a very faint thin engineering grid. Precise, intricate, elegant, isometric three-quarter view, generous empty black space around the machine. Hard science fiction. No text, no letters, no numbers, no labels, no logos, no watermark.",
+  "gravura": "Patent drawing of a far-future machine: fine black ink line engraving with cross-hatching on aged ivory paper, sectional cutaway view, intricate mechanical parts, with only the energized parts tinted in luminous magenta and cyan ink. Generous empty paper around the machine. Hard science fiction. No text, no letters, no numbers, no labels, no logos, no watermark."
+ },
+ "descricoes": {
+  "capsula_criogenica": "A crewed interplanetary command ship: a blunt conical pressure hull cut open to show two decks with four tiny astronauts in acceleration couches and glowing consoles, a ring of maneuvering thrusters, and behind it a fat cryogenic fuel stage cut open to show two nested spherical tanks, ending in a big rocket bell nozzle at the left.",
+  "motor_nuclear_termico": "A nuclear thermal rocket engine lying horizontally: a cylindrical reactor core cut open to show hundreds of glowing hexagonal fuel rods, rotating control drums around it, turbopumps and hydrogen pipes at the right, a large ribbed bell nozzle at the left firing a long hot exhaust plume to the left.",
+  "propulsor_hall": "A Hall-effect plasma thruster: three concentric ring-shaped ceramic channels glowing with swirling plasma, electromagnet coils between the rings cut open, a slim hollow cathode arm on the side, violet plume streaming to the left, xenon feed lines at the right.",
+  "motor_ionico": "A giant gridded ion thruster: ring-shaped ionization chamber with superconducting coils, three nested perforated grids, blue ion beam streaming out to the left, spherical xenon tanks and power cables behind.",
+  "vela_fotonica": "An enormous photon sail spacecraft: a vast thin hexagonal mirror membrane held by radial booms with circular tension lines, a tiny intricate probe at its center shown with open panels, rays of light striking the membrane from one side.",
+  "robo_minerador": "A six-wheeled asteroid mining rover with two large rotating bucket drums at front and back, its armored body cut open to show batteries, a microwave oven chamber and a fusion power cell, stereo camera mast, articulated suspension.",
+  "robo_saltador": "A hopping asteroid mining robot: armored faceted body with a cluster of sensor eyes, three long articulated spring legs, a laser drill underneath, side panel cut away to show the power core and gyroscope.",
+  "laser_prospeccao": "A prospecting robot on tracked treads carrying a large laser cannon on a turret: the barrel is cut open to show the glowing crystal rod, mirrors and capacitor banks, a thin intense beam leaves the muzzle to the left and vaporizes a small floating rock into glowing plasma.",
+  "rover_escavador": "A bucket-wheel excavator robot for asteroid mining: in front, at the end of a short truss boom, one gigantic round wheel with ten scoops around its rim like a huge saw blade, held vertically; low armored body with no cabin and no windows, cut open to show the gearbox, motors and a conveyor belt carrying glowing ore; four mesh wheels.",
+  "refinaria_isru": "A compact automated asteroid refinery on a hexagonal platform: cut-open furnace with molten ore, distillation column, spherical gas tanks, robotic arm, maze of pipes and heat exchangers.",
+  "forno_solar": "A space solar furnace: a wide segmented concave mirror made of hexagonal tiles at the right focuses a converging cone of light into the mouth of a small cut-open crucible chamber at the left, where molten metal glows white hot, slim truss connecting them.",
+  "eletrolise_regolito": "A molten regolith electrolysis cell: a thick-walled cylindrical vat cut open to show a glowing pool of molten rock, a comb of electrode rods plunging in from above, oxygen bubbles rising into collector pipes, liquid metal dripping into a mold below.",
+  "biomineracao": "A biomining reactor: three tall glass cylinders with luminous green bacterial fluid spiraling around double-helix shaped scaffolds, crushed ore at the bottom, pumps, nutrient tanks and a microscope sensor ring.",
+  "painel_fotovoltaico": "A spacecraft solar power module: two very long wings of iridescent photovoltaic film on accordion booms stretching out from a cut-open central hub with batteries, power converters and a rotating joint.",
+  "gerador_nuclear": "A closed-cycle Brayton turbine generator: a horizontal shaft cut open lengthwise to show the turbine blades, compressor blades and alternator coils, hot gas pipes on one side and cold gas pipes on the other, connected to a small shielded reactor sphere.",
+  "concentrador_stirling": "A solar Stirling generator: a flower-shaped parabolic mirror with overlapping petals, at its focus a cut-open piston engine with displacer, springs and coils held by three struts.",
+  "cabo_eletrodinamico": "An electrodynamic tether satellite: a compact hexagonal spacecraft cut open to show a huge spool of superconducting cable, the cable leaves straight down and crosses glowing curved magnetic field lines, ending in a spherical plasma collector.",
+  "reator_esferas": "A pebble-bed fission reactor: an egg-shaped pressure vessel cut in half to show hundreds of glowing spherical fuel pebbles funneling down a cone, helium coolant pipes, control rods from above, a pebble recirculation tube around the vessel.",
+  "reator_sal_fundido": "A molten salt fission reactor: a cylindrical vessel cut open to show luminous liquid salt flowing between graphite columns, a spiral heat exchanger, circulation pumps, and a drain tank below with a freeze plug.",
+  "reator_rapido": "A compact fast neutron reactor: a tight hexagonal bundle of fuel pins glowing in the center, surrounded by rotating control drums and reflector blocks, liquid metal pipes, electromagnetic pumps, topped by a conical radiation shadow shield.",
+  "reator_fusao": "A tokamak fusion reactor: a big donut-shaped vacuum vessel with D-shaped superconducting magnet coils around it, one quarter cut away to show a ring of magenta plasma, central solenoid column, cryogenic pipes.",
+  "radiador_tubos": "A spacecraft heat-pipe radiator: a hot central manifold glowing orange with two broad wings of parallel heat pipes fading from red hot to dark toward the tips, one pipe cut open to show the wick and vapor flow.",
+  "radiador_gotas": "A liquid droplet radiator: a long emitter bar at the top with a row of micro nozzles sprays a wide triangular curtain of thousands of glowing orange droplets through empty space down into a small spinning collector at the bottom, pump and return pipe along a slim side truss.",
+  "radiador_fita": "A moving belt radiator: a wide metal ribbon loops around a large hot drum at the left and a small roller at the far right, the ribbon glows red hot leaving the drum and turns dark along its length, drum cut open to show the heat exchanger and motor.",
+  "radiador_dobravel": "A deployable origami radiator: a fan of folded thermal panels opening like a flower from a cylindrical hub, half unfolded and half still folded, coolant veins glowing orange through the panels, hinge mechanism of the hub cut open."
+ },
+ "descricao_gravura": {
+  "rover_escavador": "A heavy robotic excavator with a gigantic bucket wheel on a long truss boom, no cabin, armored body cut open to show the gearbox, motors and conveyor belt carrying glowing ore, four huge mesh wheels."
+ },
+ "sementes_neon": {
+  "radiador_gotas": 8,
+  "reator_sal_fundido": 8,
+  "biomineracao": 8,
+  "propulsor_hall": 8,
+  "rover_escavador": 21
+ }
+}

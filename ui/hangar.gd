@@ -33,7 +33,8 @@ func setup(p_game: Game) -> void:
 	visible = false
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
-	bg.color = Color("0a1020")
+	bg.color = Style.BACK
+	Style.draft(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var pad := MarginContainer.new()
@@ -251,7 +252,7 @@ func _motor(ship: StackState, i: int) -> Button:
 	var rep: Dictionary = Flight.thrust_report(game.db, ship, i, false)
 	var b: Button = Style.button("", "", game.use_engine.bind(i))
 	b.custom_minimum_size = Vector2(0, 44)
-	b.add_theme_stylebox_override("normal", Style.box(Color("12352f") if on else Style.RAISED, 12, Style.TEAL if on else Style.LINE, 8, 2 if on else 1))
+	b.add_theme_stylebox_override("normal", Style.box(Style.ON if on else Style.RAISED, 12, Style.TEAL if on else Style.LINE, 8, 2 if on else 1))
 	var h: HBoxContainer = Style.row(10)
 	b.add_child(h)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
@@ -292,7 +293,7 @@ func _art(id: String, height: float) -> TextureRect:
 
 ## Peça a bordo: miniatura; tocar devolve a peça à base.
 func _thumb(id: String, near: bool, action: Callable) -> Button:
-	var color: Color = Style.TYPE_COLORS.get(str(game.db.tech(id).get("type", "carga")), Style.DIM)
+	var color: Color = Carta.color(game.db.kind_of(id))
 	var b: Button = Style.button("", "", action)
 	b.custom_minimum_size = Vector2(84, 72)
 	b.disabled = not near
@@ -311,8 +312,8 @@ func _thumb(id: String, near: bool, action: Callable) -> Button:
 ## Cartão de tecnologia. A frente tem a figura e os números; o verso explica.
 func _card(id: String, action_text: String, action_icon: String, enabled: bool, kind: String, action: Callable) -> PanelContainer:
 	var t: Dictionary = game.db.tech(id)
-	var type: String = str(t.get("type", "carga"))
-	var color: Color = Style.TYPE_COLORS.get(type, Style.DIM)
+	var kind_: String = game.db.kind_of(id)
+	var color: Color = Carta.color(kind_)
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.custom_minimum_size = Vector2(150, 250)
@@ -327,22 +328,14 @@ func _card(id: String, action_text: String, action_icon: String, enabled: bool, 
 	for side: VBoxContainer in [front, back]:
 		side.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(side)
-	front.add_child(_art(id, 84))
+	front.add_child(Carta.art(id))
 	var tag: HBoxContainer = Style.row(4)
-	tag.add_child(Style.label(str(Style.TYPE_NAMES.get(type, type)), 12, color, 700))
+	tag.add_child(Style.tag(game.db.kind_name(kind_), 12, color))
 	tag.add_child(Style.spacer())
 	tag.add_child(Style.pic("info", 17, Style.DIM))
 	front.add_child(tag)
 	front.add_child(Style.para(str(t["name"]), 16, Style.INK, 700))
-	var stats := HFlowContainer.new()
-	stats.add_theme_constant_override("h_separation", 7)
-	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	front.add_child(stats)
-	if t.has("thruster"):
-		stats.add_child(Style.stat("empuxo", str(int(t["thruster"]["thrust"])), Style.WARN, 14))
-		stats.add_child(Style.stat("queima", Game.num(float(t["thruster"]["consumption"])), Style.WATER, 14))
-	stats.add_child(Style.stat("massa", str(int(t.get("mass", 0))), Style.DIM, 14))
-	stats.add_child(Style.stat("radiacao", str(int(t.get("rad", 0))), Color("c4a5ff"), 14))
+	front.add_child(Carta.stats(t))
 	if t.has("isru"):
 		front.add_child(_flag("extrai água +%d" % (1 - int(t["isru"])), "extrair", Style.WATER))
 	for req: String in t.get("requires", []):
