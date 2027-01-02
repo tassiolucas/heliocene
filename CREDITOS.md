@@ -11,6 +11,7 @@
 - **Mapas de perto dos mundos** (`assets/mundos/perto_*`): [Solar System Scope](https://www.solarsystemscope.com/textures/), licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), reduzidos. O de Ceres é fictício, segundo os próprios autores.
 - **Solos e rochas dos pousos** (`assets/solo/`): texturas e rochas do [Poly Haven](https://polyhaven.com) (CC0). O relevo é gerado por `tools/terrenos.py` e não reproduz os lugares reais.
 - **Céu das cenas de voo** (`assets/cenas/`): imagem gerada para o projeto com FLUX.2 klein 4B (Apache-2.0). É uma ilustração.
+- **Músicas, efeitos e sons ambientes** (`assets/musicas/`, `assets/sons/`, `web/musica_*.mp3`): gerados para o projeto no [ElevenLabs](https://elevenlabs.io) (Music v2.5 e Sound Effects v3) e preparados por `tools/som.py`.
 - **Ilustrações das cartas** (`assets/ilustracoes/`): geradas para o projeto com FLUX.2 klein 4B (Apache-2.0) por `tools/ilustracoes.py`. As das peças que voam partem dos nossos modelos 3D; nenhuma usa imagem de outro jogo.
 - **Cartas em neon e gravura** (`assets/ilustracoes/neon/` e `gravura/`): também geradas para o projeto com FLUX.2 klein 4B (Apache-2.0), só a partir de texto (`tools/cartas_tecnicas.json`).
 - **Share Tech Mono** (`assets/fontes/ShareTechMono.woff2`): letra de prancheta, de Ralph du Carrois (Carrois Type Design), licença SIL OFL 1.1 (`assets/fontes/OFL-ShareTechMono.txt`).

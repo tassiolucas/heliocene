@@ -547,6 +547,8 @@ func _show(t: float, delta: float) -> void:
 	var before: float = _flip
 	_flip = move_toward(_flip, 1.0 if not _aero and _fires and t > t_in - 1.7 and t < t_in + 0.6 else 0.0, delta * 1.5)
 	_ship.burn(_engine, maxf(burn_out, burn_in) if _fires else 0.0)
+	Som.motor(_engine, 0.7 * maxf(burn_out, burn_in) if _fires else 0.0, true)
+	Som.continuo("amb_cabine", 0.7)
 	_ship.thrusters(1.0 if absf(_flip - before) > 0.0001 else 0.0)
 
 	# Câmera: de perto do mundo de saída, para o sistema inteiro, para perto do destino.

@@ -18,6 +18,7 @@ const SUN := Vector3(-0.62, 0.42, 0.52)
 
 var _powered := true
 var _air := false
+var _ambiente := "amb_cabine"    # som do lugar; sem ar, só o da cabine
 var _h := TOP                    # altura acima do apoio
 var _v := 0.0
 var _touch := -1.0               # instante do toque
@@ -251,6 +252,7 @@ func _stage(place: Dictionary) -> void:
 	var key: String = _place_key(place)
 	var p: Array = PLACES[key]
 	_air = p[4] != Color.BLACK
+	_ambiente = {"marte": "amb_marte", "polo": "amb_marte", "venus": "amb_venus", "terra": "amb_terra"}.get(key, "amb_cabine")
 	_pad.visible = p[0] == ""
 	_ground.position.y = 0.0 if p[0] != "" else -70.0
 	_ground.mesh = _terrain(p[0] if p[0] != "" else "polo")
@@ -308,6 +310,11 @@ func _rest() -> void:
 
 
 func _step(t: float, delta: float) -> void:
+	Som.continuo(_ambiente, 1.0)
+	Som.gatilho("lancamento", kind == "lancar" and t > 0.02)
+	Som.gatilho("paineis", kind == "extrair" and t > 0.2)
+	Som.gatilho("ganho", kind == "extrair" and t > 7.6)
+	Som.gatilho("paraquedas", kind == "pouso" and not _powered and t > _open_at - 0.35)
 	match kind:
 		"pouso":
 			_descend(t, delta)
@@ -319,6 +326,8 @@ func _step(t: float, delta: float) -> void:
 		"extrair":
 			_mine(t, delta)
 	_dress(t)
+	Som.motor(_engine, _burn, not _air)
+	Som.gatilho("toque_solo" + ("" if _air else "_casco"), kind == "pouso" and _touch >= 0.0)
 	_shoot(t)
 
 
@@ -593,6 +602,7 @@ func _mine(t: float, delta: float) -> void:
 		_tanks_after = -1
 	_work_at = spot
 	_work = work
+	Som.continuo("escavacao" + ("" if _air else "_casco"), work)
 
 
 var _work := 0.0

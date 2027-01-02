@@ -144,6 +144,7 @@ func play(p_kind: String, db: ContentDB, ids: PackedStringArray, tanks: int, eng
 	modulate.a = 0.0
 	_step(0.0, 0.0)
 	await finished
+	Som.fim_da_cena()
 	visible = false
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_rest()

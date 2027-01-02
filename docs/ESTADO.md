@@ -140,6 +140,14 @@ Atualizado em 02/01/2027.
 - Equilíbrio medido em 32 partidas de 36 anos: médias de 14 a 18 pontos, e todos os estilos venceram (explorador 11 de 25, corsário 7 de 23, negociante 6 de 23, prudente 4 de 21, industrial 4 de 20). Os pesos estão em `IndustryBot.LOOKS`.
 - `tests/completo.gd` joga partidas inteiras apertando botões ao acaso e confere patentes, água e salvamento.
 
+## Feito (v0.13, 02/01/2027): música e efeitos sonoros
+
+- Quatro músicas em estilo ambiente espacial (menu, mapa, viagem, vitória), quatro sons de lugar (Terra, Marte, Vênus e o interior da nave) e 18 efeitos, gerados no ElevenLabs. Volumes separados nas opções.
+- `ui/som.gd` toca tudo: `Som.toca` para um som único, `Som.continuo` e `Som.motor` a cada quadro enquanto o som dura. O volume de cada som fica na tabela `MESA`; `tests/cenas.gd` confere se cada um tem arquivo e volume.
+- No vácuo, o que se ouve é abafado, como dentro do casco: são os arquivos `_casco`, já prontos, porque a versão web não aplica efeitos.
+- Na web, a música sai de `web/musica.js`: o MP3 só baixa quando vai tocar e é decodificado fora da linha principal. Nas outras versões, sai de `assets/musicas/`.
+- `tools/som.py PASTA` apara, nivela e emenda os arquivos brutos. Som novo: pôr o bruto na pasta, rodar e dar um volume em `MESA`.
+
 ## Limites conhecidos
 
 
