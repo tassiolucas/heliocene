@@ -284,6 +284,7 @@ func toggle(kind: String) -> void:
 
 func open(kind: String) -> void:
 	if panel_kind != kind:
+		Som.toca("painel")
 		_scroll.scroll_vertical = 0
 	panel_kind = kind
 	if kind != "destino":
@@ -975,7 +976,8 @@ func _draw_dots() -> void:
 
 
 # ------------------------------------------------------------------ avisos
-func toast(text: String, warn: bool = false) -> void:
+func toast(text: String, warn: bool = false, sound: String = "") -> void:
+	Som.toca(sound if sound != "" else ("alerta" if warn else "aviso"))
 	log_lines.append(text)
 	var box := PanelContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE

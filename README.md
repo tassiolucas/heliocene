@@ -10,13 +10,13 @@
 
 [![testes e página](https://github.com/tassiolucas/heliocene/actions/workflows/pagina.yml/badge.svg)](https://github.com/tassiolucas/heliocene/actions/workflows/pagina.yml)
 ![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?logo=godotengine&logoColor=white)
-![versão 0.12](https://img.shields.io/badge/vers%C3%A3o-0.12-7df9c4)
+![versão 0.13](https://img.shields.io/badge/vers%C3%A3o-0.13-7df9c4)
 
 ### [▶ Jogar no navegador](https://tassiolucas.github.io/heliocene/)
 
 </div>
 
-Esta é a versão 0.12: a Corrida a Marte guiada, o hangar onde a nave 3D muda com cada peça montada e as regras de voo sobre um mapa 3D do Sistema Solar, com o Sol no centro. Funciona no computador e no celular, em pé ou deitado: um dedo move o mapa, dois dedos aproximam e giram.
+Esta é a versão 0.13: a Corrida a Marte guiada, o hangar onde a nave 3D muda com cada peça montada e as regras de voo sobre um mapa 3D do Sistema Solar, com o Sol no centro. Funciona no computador e no celular, em pé ou deitado: um dedo move o mapa, dois dedos aproximam e giram.
 
 ![Protótipo de voo](docs/captura.png)
 

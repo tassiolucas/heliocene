@@ -133,6 +133,14 @@ Atualizado em 01/01/2027.
 - Trocar a arte remonta hud, hangar, guia e menu (`_restyle` em `ui/main.gd`).
 - Falta: a segunda face, fabricada no espaço (issue 16).
 
+## Feito (v0.13, 02/01/2027): música e efeitos sonoros
+
+- Quatro músicas em estilo ambiente espacial (menu, mapa, viagem, vitória), quatro sons de lugar (Terra, Marte, Vênus e o interior da nave) e 18 efeitos, gerados no ElevenLabs. Volumes separados nas opções.
+- `ui/som.gd` toca tudo: `Som.toca` para um som único, `Som.continuo` e `Som.motor` a cada quadro enquanto o som dura. O volume de cada som fica na tabela `MESA`; `tests/cenas.gd` confere se cada um tem arquivo e volume.
+- No vácuo, o que se ouve é abafado, como dentro do casco: são os arquivos `_casco`, já prontos, porque a versão web não aplica efeitos.
+- Na web, a música sai de `web/musica.js`: o MP3 só baixa quando vai tocar e é decodificado fora da linha principal. Nas outras versões, sai de `assets/musicas/`.
+- `tools/som.py PASTA` apara, nivela e emenda os arquivos brutos. Som novo: pôr o bruto na pasta, rodar e dar um volume em `MESA`.
+
 ## Limites conhecidos
 
 - Ângulos dos mundos são de composição, não de uma data real; asteroides do cinturão ficam um pouco afastados do seu raio para dar leitura.

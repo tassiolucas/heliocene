@@ -164,6 +164,9 @@ func _step(t: float, delta: float) -> void:
 		"perda":
 			_loss(t)
 	_glow.light_color = ShipModel.jet_color(_engine)
+	Som.continuo("amb_cabine", 1.0)
+	Som.gatilho("explosao", kind == "perda" and t > 0.7)
+	Som.gatilho("paineis", kind == "partida" and t > 0.3)
 
 
 ## Mundo na direção `angle` (0 = à frente, 90 = embaixo) e a `dist` raios do centro.
@@ -179,6 +182,7 @@ func _body_at(angle: float, dist: float, turn: float) -> void:
 
 func _fire(power: float) -> void:
 	_ship.burn(_engine, power)
+	Som.motor(_engine, power, true)
 	_glow.light_energy = 3.0 * power
 	_glow.position = _ship.position - _ship.basis.x.normalized() * _ship.push_dir(_engine) * (_size * 0.5 + 0.9)
 
@@ -229,6 +233,7 @@ func _aerobrake(t: float) -> void:
 	_ship.deploy(1.0 - smoothstep(0.0, 0.7, t))   # fecha tudo antes de entrar no ar
 	var heat: float = smoothstep(0.5, 1.4, t) * (1.0 - smoothstep(3.6, 4.4, t))
 	_ship.set_vacuum(0.4)
+	Som.continuo("aerofreio", heat)
 	_fire(0.0)
 	_ship.rotation = Vector3(0.15 * sin(t * 2.2), PI, 0.16 + 0.02 * sin(t * 19.0) * heat)
 	_ship.position = Vector3.ZERO
