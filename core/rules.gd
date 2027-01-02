@@ -92,7 +92,7 @@ static func yield_at(db: ContentDB, stack: StackState, node: String) -> int:
 		return 0
 	var best := 99
 	for m in stack.modules:
-		best = mini(best, int(db.tech(m.tech_id).get("isru", 99)))
+		best = mini(best, int(db.of(m).get("isru", 99)))
 	return 0 if best == 99 else maxi(0, 1 + int(db.map.nodes[node]["site"].get("water", 0)) - best)
 
 
@@ -126,7 +126,7 @@ static func check_transfer(db: ContentDB, from: StackState, to: StackState, inde
 	if index < 0 or index >= from.modules.size():
 		return v.add("modulo_invalido")
 	if to.kind != "base":
-		var mass: int = int(db.tech(from.modules[index].tech_id).get("mass", 0))
+		var mass: int = int(db.of(from.modules[index]).get("mass", 0))
 		var dry_after: int = maxi(1, Flight.dry_mass(db, to) + mass if not to.modules.is_empty() or to.cargo_tanks > 0 else mass)
 		if float(dry_after) + Flight.fuel_mass(db, to) > float(db.strip.max_wet) + 0.0001:
 			v.add("massa_umida_maxima", {"max": db.strip.max_wet})

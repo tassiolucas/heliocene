@@ -565,7 +565,7 @@ func _fill_ship() -> void:
 	elif engines.size() > 1:
 		_body.add_child(Style.label("Motor em uso", 13, Style.DIM, 650))
 	for i in engines:
-		var t: Dictionary = game.db.tech(s.modules[i].tech_id)
+		var t: Dictionary = game.db.of(s.modules[i])
 		var rep: Dictionary = Flight.thrust_report(game.db, s, i, game.afterburn and i == game.engine)
 		var line: String = "empuxo %d · gasta %s por queima" % [int(rep["net"]), Game.num(float(rep["consumption"]))] if rep["ok"] else (rep["verdict"] as Verdict).text()
 		_body.add_child(_switch("%s\n%s" % [t["name"], line], "empuxo", i == game.engine, func(_on: bool) -> void: game.use_engine(i)))

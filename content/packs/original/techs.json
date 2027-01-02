@@ -1,52 +1,30 @@
 {
- "about": "Tecnologias do pacote original. Empuxo e consumo saem de 'spec' (ver tests/run_tests.gd): empuxo = 1 + log2(força / 0,75 kN); consumo = 40 / velocidade de exaustão em km/s.",
+ "about": "Tecnologias do pacote original. Empuxo e consumo saem de 'spec' (ver tests/run_tests.gd): empuxo = 1 + log2(força / 0,75 kN); consumo = 40 / velocidade de exaustão em km/s. 'kind' é o baralho; 'material' diz em que mundo a versão do espaço é fabricada e 'space' traz o que muda nela; 'boost' marca motores que um reator refrigerado reforça.",
  "techs": [
-  {
-   "id": "capsula_criogenica", "name": "Cápsula com estágio criogênico", "type": "tripulacao", "mass": 1, "rad": 6, "isru": 1,
-   "thruster": {"thrust": 11, "consumption": 9},
-   "spec": {"force_kn": 1000, "isp_s": 450},
-   "text": "Quatro tripulantes sobre um estágio de hidrogênio e oxigênio líquidos. Empuxo de sobra para pousar em mundos grandes, mas gasta água como poucos."
-  },
-  {
-   "id": "motor_nuclear_termico", "name": "Motor nuclear térmico", "type": "propulsor", "mass": 2, "rad": 8,
-   "thruster": {"thrust": 9, "consumption": 5, "afterburn": 2},
-   "spec": {"force_kn": 250, "isp_s": 850},
-   "text": "Um reator de fissão aquece hidrogênio e o expele pelo bocal. Injetar oxigênio no jato dá um degrau a mais de empuxo, pago em propelente."
-  },
-  {
-   "id": "propulsor_hall", "name": "Propulsor de efeito Hall", "type": "propulsor", "mass": 1, "rad": 4,
-   "thruster": {"thrust": 3, "consumption": 2}, "requires": ["gerador"],
-   "spec": {"power_mw": 60, "efficiency": 0.6, "isp_s": 2000},
-   "text": "Acelera xenônio ou argônio ionizado num campo cruzado. Econômico e fraco: precisa de um gerador a bordo e de paciência."
-  },
-  {
-   "id": "motor_ionico", "name": "Motor iônico de grades", "type": "propulsor", "mass": 1, "rad": 3,
-   "thruster": {"thrust": 2, "consumption": 0.5}, "requires": ["gerador"],
-   "spec": {"power_mw": 60, "efficiency": 0.7, "isp_s": 8000},
-   "text": "Grades eletrostáticas disparam íons a dezenas de quilômetros por segundo. Meio passo de combustível por queima, e quase nenhum empuxo."
-  },
-  {
-   "id": "vela_fotonica", "name": "Vela fotônica", "type": "propulsor", "mass": 1, "rad": 8,
-   "thruster": {"thrust": 0, "consumption": 0, "solar": true}, "flags": ["queima_no_aerofreio"],
-   "text": "Um quilômetro quadrado de filme refletor empurrado pela luz. Não gasta combustível, rende mais perto do Sol e não sobrevive a uma atmosfera."
-  },
-  {
-   "id": "painel_fotovoltaico", "name": "Painéis fotovoltaicos", "type": "gerador", "mass": 1, "rad": 1,
-   "provides": "gerador", "solar": true,
-   "text": "Sessenta megawatts de filme fino. Leves e baratos, sofrem longe do Sol e nos cinturões de radiação."
-  },
-  {
-   "id": "gerador_nuclear", "name": "Gerador nuclear Brayton", "type": "gerador", "mass": 3, "rad": 6,
-   "provides": "gerador",
-   "text": "Reator de fissão ligado a turbinas de ciclo fechado. Pesa três vezes mais que os painéis e funciona igual em qualquer órbita."
-  },
-  {
-   "id": "robo_minerador", "name": "Robô minerador", "type": "carga", "mass": 2, "rad": 5, "isru": 0,
-   "text": "Perfuratriz teleoperada com forno de micro-ondas para extrair água de regolito. Tira do chão um tanque a mais por ano que a tripulação sozinha."
-  },
-  {
-   "id": "refinaria_isru", "name": "Refinaria de recursos locais", "type": "carga", "mass": 3, "rad": 4, "isru": 0,
-   "text": "Planta que separa metais, silicatos e voláteis. É o coração de uma fábrica fora da Terra."
-  }
+  {"id": "capsula_criogenica", "name": "Cápsula com estágio criogênico", "type": "tripulacao", "mass": 1, "rad": 6, "isru": 1, "thruster": {"thrust": 11, "consumption": 9}, "spec": {"force_kn": 1000, "isp_s": 450}, "text": "Quatro tripulantes sobre um estágio de hidrogênio e oxigênio líquidos. Empuxo de sobra para pousar em mundos grandes, mas gasta água como poucos.", "kind": "tripulacao"},
+  {"id": "motor_nuclear_termico", "name": "Motor nuclear térmico", "type": "propulsor", "mass": 2, "rad": 8, "thruster": {"thrust": 9, "consumption": 5, "afterburn": 2}, "spec": {"force_kn": 250, "isp_s": 850}, "kind": "propulsor", "boost": true, "material": "metal", "space": {"mass": 1, "thruster": {"thrust": 10, "consumption": 4, "afterburn": 2}}, "text": "Um reator de fissão aquece hidrogênio e o expele pelo bocal. Injetar oxigênio no jato dá um degrau a mais de empuxo, pago em propelente."},
+  {"id": "propulsor_hall", "name": "Propulsor de efeito Hall", "type": "propulsor", "mass": 1, "rad": 4, "thruster": {"thrust": 3, "consumption": 2}, "requires": ["gerador"], "spec": {"power_mw": 60, "efficiency": 0.6, "isp_s": 2000}, "kind": "propulsor", "boost": true, "material": "basalto", "space": {"rad": 6, "thruster": {"thrust": 5, "consumption": 1.5}}, "text": "Acelera xenônio ou argônio ionizado num campo cruzado. Econômico e fraco: precisa de um gerador a bordo e de paciência."},
+  {"id": "motor_ionico", "name": "Motor iônico de grades", "type": "propulsor", "mass": 1, "rad": 3, "thruster": {"thrust": 2, "consumption": 0.5}, "requires": ["gerador"], "spec": {"power_mw": 60, "efficiency": 0.7, "isp_s": 8000}, "kind": "propulsor", "boost": true, "material": "carbono", "space": {"rad": 5, "thruster": {"thrust": 4, "consumption": 0.5}}, "text": "Grades eletrostáticas disparam íons a dezenas de quilômetros por segundo. Meio passo de combustível por queima, e quase nenhum empuxo."},
+  {"id": "vela_fotonica", "name": "Vela fotônica", "type": "propulsor", "mass": 1, "rad": 8, "thruster": {"thrust": 0, "consumption": 0, "solar": true}, "flags": ["queima_no_aerofreio"], "kind": "propulsor", "material": "silicato", "space": {"thruster": {"thrust": 2, "consumption": 0, "solar": true}}, "text": "Um quilômetro quadrado de filme refletor empurrado pela luz. Não gasta combustível, rende mais perto do Sol e não sobrevive a uma atmosfera."},
+  {"id": "painel_fotovoltaico", "name": "Painéis fotovoltaicos", "type": "gerador", "mass": 1, "rad": 1, "provides": "gerador", "solar": true, "kind": "gerador", "material": "silicato", "space": {"rad": 4}, "text": "Sessenta megawatts de filme fino. Leves e baratos, sofrem longe do Sol e nos cinturões de radiação."},
+  {"id": "gerador_nuclear", "name": "Gerador nuclear Brayton", "type": "gerador", "mass": 3, "rad": 6, "provides": "gerador", "kind": "gerador", "material": "metal", "space": {"mass": 1, "rad": 7}, "text": "Reator de fissão ligado a turbinas de ciclo fechado. Pesa três vezes mais que os painéis e funciona igual em qualquer órbita."},
+  {"id": "robo_minerador", "name": "Robô minerador", "type": "carga", "mass": 2, "rad": 5, "isru": 0, "kind": "robo", "material": "carbono", "space": {"mass": 1, "rad": 6, "isru": -1}, "text": "Perfuratriz teleoperada com forno de micro-ondas para extrair água de regolito. Tira do chão um tanque a mais por ano que a tripulação sozinha."},
+  {"id": "refinaria_isru", "name": "Refinaria de recursos locais", "type": "carga", "mass": 3, "rad": 4, "isru": 0, "kind": "refinaria", "material": "carbono", "space": {"mass": 2, "rad": 6}, "text": "Planta que separa metais, silicatos e voláteis. É o coração de uma fábrica fora da Terra."},
+  {"id": "robo_saltador", "name": "Robô saltador", "type": "carga", "mass": 1, "rad": 4, "model": "robo_minerador", "kind": "robo", "isru": 1, "search": "salto", "material": "silicato", "space": {"rad": 6, "isru": 0}, "text": "Pernas de mola e uma broca. Onde a gravidade é quase nula, rodas patinam e um pulo atravessa o asteroide inteiro."},
+  {"id": "laser_prospeccao", "name": "Laser de prospecção", "type": "carga", "mass": 2, "rad": 6, "model": "robo_minerador", "kind": "robo", "isru": 2, "search": "laser", "needs": ["energia"], "material": "metal", "space": {"mass": 1, "rad": 7, "isru": 1}, "text": "Um pulso de luz vaporiza um grão de rocha a distância e a cor do vapor diz do que ela é feita. Procura sem precisar encostar."},
+  {"id": "rover_escavador", "name": "Rover escavador", "type": "carga", "mass": 3, "rad": 7, "model": "robo_minerador", "kind": "robo", "isru": 1, "search": "estrada", "material": "basalto", "space": {"mass": 2, "rad": 8, "isru": 0}, "text": "Uma roda de caçambas abre valas em solo solto. Pesado para lançar, mas move mais regolito do que qualquer outro robô."},
+  {"id": "forno_solar", "name": "Forno solar", "type": "carga", "mass": 1, "rad": 6, "model": "refinaria_isru", "kind": "refinaria", "near_sun": true, "material": "silicato", "space": {"rad": 8, "near_sun": false}, "text": "Espelhos concentram a luz do Sol num cadinho e a rocha derrete sem gastar energia da nave. Perto do Sol sobra calor; longe, falta."},
+  {"id": "eletrolise_regolito", "name": "Eletrólise de regolito", "type": "carga", "mass": 3, "rad": 8, "model": "refinaria_isru", "kind": "refinaria", "needs": ["energia"], "material": "basalto", "space": {"mass": 2, "rad": 8, "needs": []}, "text": "Uma corrente elétrica atravessa a rocha derretida: o oxigênio borbulha para o tanque e o metal escorre para o fundo."},
+  {"id": "biomineracao", "name": "Biomineração", "type": "carga", "mass": 2, "rad": 2, "model": "refinaria_isru", "kind": "refinaria", "material": "metal", "space": {"mass": 1, "rad": 4}, "text": "Bactérias comem minério e devolvem metal dissolvido. Lenta, leve de manter e sensível à radiação, como tudo que é vivo."},
+  {"id": "concentrador_stirling", "name": "Concentrador solar Stirling", "type": "gerador", "mass": 1, "rad": 4, "model": "painel_fotovoltaico", "kind": "gerador", "provides": "gerador", "solar": true, "thrust_mod": 1, "material": "basalto", "space": {"rad": 6, "thrust_mod": 2}, "text": "Um espelho em pétalas aquece um motor de pistão. Rende mais que os painéis e aguenta melhor a radiação, mas também depende do Sol."},
+  {"id": "cabo_eletrodinamico", "name": "Cabo eletrodinâmico", "type": "gerador", "mass": 2, "rad": 5, "model": "painel_fotovoltaico", "kind": "gerador", "provides": "gerador", "material": "carbono", "space": {"mass": 1, "rad": 7}, "text": "Quilômetros de fio condutor cortam o campo magnético de um planeta e geram corrente. O preço é perder altura na órbita aos poucos."},
+  {"id": "reator_esferas", "name": "Reator de leito de esferas", "type": "gerador", "mass": 2, "rad": 6, "model": "gerador_nuclear", "kind": "reator", "provides": "reator", "heat": 1, "thrust_mod": 1, "material": "carbono", "space": {"mass": 1, "thrust_mod": 2}, "text": "Centenas de esferas de grafite guardam o combustível nuclear. Se o resfriamento falha, a própria física segura a reação."},
+  {"id": "reator_sal_fundido", "name": "Reator de sal fundido", "type": "gerador", "mass": 3, "rad": 7, "model": "gerador_nuclear", "kind": "reator", "provides": "reator", "heat": 2, "thrust_mod": 3, "material": "basalto", "space": {"mass": 2, "thrust_mod": 4}, "text": "O combustível vai dissolvido num sal líquido que circula e leva o calor embora. Trabalha quente e sem alta pressão."},
+  {"id": "reator_rapido", "name": "Reator rápido de metal líquido", "type": "gerador", "mass": 1, "rad": 5, "model": "gerador_nuclear", "kind": "reator", "provides": "reator", "heat": 2, "thrust_mod": 2, "material": "metal", "space": {"rad": 7, "heat": 1}, "text": "Núcleo compacto, nêutrons rápidos e metal líquido no lugar da água. Pequeno e leve, exige controle fino dos tambores."},
+  {"id": "reator_fusao", "name": "Reator de fusão tokamak", "type": "gerador", "mass": 4, "rad": 8, "model": "gerador_nuclear", "kind": "reator", "provides": "reator", "heat": 3, "thrust_mod": 4, "material": "silicato", "space": {"mass": 2, "thrust_mod": 5}, "text": "Um anel de plasma mais quente que o Sol, preso por ímãs. Energia de sobra para quem conseguir carregar o peso."},
+  {"id": "radiador_tubos", "name": "Radiador de tubos de calor", "type": "gerador", "mass": 2, "rad": 7, "model": "painel_fotovoltaico", "kind": "radiador", "cool": 2, "material": "metal", "space": {"mass": 1, "cool": 3}, "text": "Tubos selados levam o calor do reator até as placas, sem bomba nem peça móvel. Simples, robusto e pesado."},
+  {"id": "radiador_gotas", "name": "Radiador de gotas líquidas", "type": "gerador", "mass": 1, "rad": 5, "model": "painel_fotovoltaico", "kind": "radiador", "cool": 2, "material": "carbono", "space": {"cool": 3, "rad": 7}, "text": "Uma cortina de gotas quentes voa pelo vácuo, esfria e é recolhida do outro lado. Muita área com quase nenhuma massa."},
+  {"id": "radiador_fita", "name": "Radiador de fita móvel", "type": "gerador", "mass": 1, "rad": 3, "model": "painel_fotovoltaico", "kind": "radiador", "cool": 1, "material": "silicato", "space": {"cool": 2, "rad": 5}, "text": "Uma fita metálica corre entre dois rolos: sai em brasa, volta fria. Leve, mas vive de peças em movimento."},
+  {"id": "radiador_dobravel", "name": "Radiador dobrável", "type": "gerador", "mass": 1, "rad": 2, "model": "painel_fotovoltaico", "kind": "radiador", "cool": 1, "material": "basalto", "space": {"cool": 2, "rad": 4}, "text": "Painéis em sanfona cabem dobrados no foguete e se abrem como leque no espaço. Fáceis de lançar e fáceis de furar."}
  ]
 }

@@ -6,6 +6,7 @@ var dir: String = ""
 var pack: Dictionary = {}
 var rules: Dictionary = {}
 var techs: Dictionary = {}   # id -> Dictionary
+var space: Dictionary = {}   # id -> a versão fabricada fora da Terra
 var kinds: Array = []        # tipos de carta, na ordem da coleção
 var cards: Array = []        # todas as cartas ilustradas; "playable" nas que já entram nas partidas
 var map: MapGraph
@@ -20,6 +21,9 @@ static func load_pack(pack_dir: String) -> ContentDB:
 	var files: Dictionary = db.pack["files"]
 	for t: Dictionary in read_json(pack_dir.path_join(str(files["techs"])))["techs"]:
 		db.techs[str(t["id"])] = t
+		var made: Dictionary = t.duplicate()
+		made.merge(t.get("space", {}), true)
+		db.space[str(t["id"])] = made
 	if files.has("cards"):
 		var book: Dictionary = read_json(pack_dir.path_join(str(files["cards"])))
 		db.kinds = book["kinds"]
@@ -42,6 +46,11 @@ static func read_json(path: String) -> Dictionary:
 
 func tech(id: String) -> Dictionary:
 	return techs.get(id, {})
+
+
+## Números de uma peça de verdade: os da versão feita na Terra ou no espaço.
+func of(m: ModuleState) -> Dictionary:
+	return (space if m.built == "espaco" else techs).get(m.tech_id, {})
 
 
 func tech_name(id: String) -> String:

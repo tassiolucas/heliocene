@@ -184,7 +184,7 @@ func ship() -> StackState:
 
 
 func can_afterburn() -> bool:
-	return engine >= 0 and int(db.tech(ship().modules[engine].tech_id)["thruster"].get("afterburn", 0)) > 0
+	return engine >= 0 and int(db.of(ship().modules[engine])["thruster"].get("afterburn", 0)) > 0
 
 
 func use_engine(module: int) -> void:

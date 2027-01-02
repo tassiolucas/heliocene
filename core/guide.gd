@@ -70,7 +70,7 @@ static func _what_to_leave(db: ContentDB, ship: StackState, dest: String) -> Arr
 		for i in n:
 			if mask & (1 << i):
 				gone.append(i)
-				mass += int(db.tech(ship.modules[i].tech_id).get("mass", 0))
+				mass += int(db.of(ship.modules[i]).get("mass", 0))
 		var score: int = gone.size() * 10 + mass
 		if gone.size() == n or score >= least:
 			continue

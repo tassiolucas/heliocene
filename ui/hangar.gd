@@ -256,7 +256,7 @@ func _motor(ship: StackState, i: int) -> Button:
 	b.add_child(h)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
 	h.add_child(Style.pic("certo" if on else "trocar", 18, Style.TEAL if on else Style.DIM))
-	var l: Label = Style.label(str(game.db.tech(ship.modules[i].tech_id)["name"]), 14, Style.INK, 650)
+	var l: Label = Style.label(str(game.db.of(ship.modules[i])["name"]), 14, Style.INK, 650)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	h.add_child(l)
