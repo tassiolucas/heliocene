@@ -465,6 +465,20 @@ func _test_ship_model(db: ContentDB) -> void:
 	for id: String in db.techs:
 		check(ResourceLoader.exists("res://assets/nave/kit/%s.glb" % id), "peça 3D de %s" % id)
 		check(ResourceLoader.exists("res://assets/cartas/%s.png" % id), "imagem de %s" % id)
+	var seen := {}
+	var kinds: Array = db.kinds.map(func(k: Dictionary) -> String: return str(k["id"]))
+	for c: Dictionary in db.cards:
+		var id: String = str(c["id"])
+		check(not seen.has(id), "carta %s aparece uma vez" % id)
+		seen[id] = true
+		check(kinds.has(str(c["kind"])) and Style.TYPE_COLORS.has(str(c["kind"])), "tipo da carta %s" % id)
+		check(str(c.get("name", "")) != "" and str(c.get("text", "")) != "" and c.has("mass") and c.has("rad"), "carta %s completa" % id)
+		for arte: Array in Carta.STYLES:
+			check(ResourceLoader.exists(arte[1] % id), "ilustração de %s em %s" % [id, arte[0]])
+		for arte: String in ["neon", "gravura"]:
+			check((db.calls.get(id, {}).get(arte, []) as Array).size() == 3, "chamadas de %s em %s" % [id, arte])
+	for id: String in db.techs:
+		check(seen.has(id), "%s tem carta" % id)
 	var model := ShipModel.new()
 	model.build(db, ["capsula_criogenica"], 0)
 	var alone: float = model.span

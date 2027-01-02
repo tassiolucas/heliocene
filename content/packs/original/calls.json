@@ -1,0 +1,105 @@
+{
+ "about": "Chamadas técnicas das cartas em neon e gravura: texto, ponto apontado (x e y de 0 a 1 na figura) e canto do texto (a alto à esquerda, b alto à direita, c baixo à esquerda, d baixo à direita, l lado esquerdo).",
+ "calls": {
+  "capsula_criogenica": {
+   "neon": [["Cabine de comando", 0.45, 0.463, "a"], ["Tanque criogênico", 0.655, 0.362, "b"], ["Bocal do motor", 0.113, 0.762, "c"]],
+   "gravura": [["Cabine de comando", 0.543, 0.479, "a"], ["Tanque criogênico", 0.678, 0.285, "b"], ["Bocal do motor", 0.246, 0.668, "c"]]
+  },
+  "motor_nuclear_termico": {
+   "neon": [["Núcleo de fissão", 0.562, 0.475, "a"], ["Turbobombas", 0.875, 0.312, "b"], ["Bocal", 0.275, 0.625, "c"]],
+   "gravura": [["Núcleo de fissão", 0.543, 0.479, "a"], ["Turbobombas", 0.893, 0.479, "b"], ["Bocal", 0.22, 0.569, "c"]]
+  },
+  "propulsor_hall": {
+   "neon": [["Canal de plasma", 0.438, 0.512, "a"], ["Bobinas magnéticas", 0.625, 0.425, "b"], ["Linha de xenônio", 0.812, 0.388, "d"]],
+   "gravura": [["Canal de plasma", 0.414, 0.531, "c"], ["Cátodo", 0.841, 0.375, "b"], ["Linha de xenônio", 0.893, 0.608, "d"]]
+  },
+  "motor_ionico": {
+   "neon": [["Grades aceleradoras", 0.362, 0.45, "a"], ["Tanque de xenônio", 0.812, 0.325, "b"], ["Câmara de ionização", 0.475, 0.662, "c"]],
+   "gravura": [["Grades aceleradoras", 0.492, 0.349, "a"], ["Tanque de xenônio", 0.867, 0.401, "b"], ["Câmara de ionização", 0.505, 0.647, "c"]]
+  },
+  "vela_fotonica": {
+   "neon": [["Sonda central", 0.487, 0.475, "a"], ["Mastro", 0.6, 0.263, "b"], ["Membrana refletora", 0.287, 0.637, "c"]],
+   "gravura": [["Sonda central", 0.492, 0.466, "a"], ["Mastro", 0.751, 0.401, "b"], ["Membrana refletora", 0.22, 0.608, "c"]]
+  },
+  "robo_minerador": {
+   "neon": [["Baterias", 0.425, 0.487, "a"], ["Câmera estéreo", 0.645, 0.12, "b"], ["Tambor escavador", 0.163, 0.637, "c"]],
+   "gravura": [["Baterias", 0.414, 0.44, "a"], ["Câmera estéreo", 0.668, 0.135, "b"], ["Tambor escavador", 0.168, 0.634, "c"]]
+  },
+  "robo_saltador": {
+   "neon": [["Olhos sensores", 0.312, 0.388, "a"], ["Giroscópio", 0.62, 0.388, "b"], ["Broca a laser", 0.35, 0.545, "c"]],
+   "gravura": [["Olhos sensores", 0.336, 0.401, "a"], ["Giroscópio", 0.66, 0.401, "b"], ["Broca a laser", 0.349, 0.549, "c"]]
+  },
+  "laser_prospeccao": {
+   "neon": [["Cristal do laser", 0.463, 0.312, "a"], ["Torreta", 0.67, 0.35, "b"], ["Rocha vaporizada", 0.15, 0.53, "c"]],
+   "gravura": [["Cristal do laser", 0.575, 0.336, "a"], ["Torreta", 0.712, 0.453, "b"], ["Rocha vaporizada", 0.129, 0.492, "c"]]
+  },
+  "rover_escavador": {
+   "neon": [["Roda de caçambas", 0.263, 0.35, "a"], ["Motores", 0.67, 0.412, "b"], ["Esteira de minério", 0.463, 0.525, "c"]],
+   "gravura": [["Roda de caçambas", 0.155, 0.331, "c"], ["Lança treliçada", 0.414, 0.362, "b"], ["Esteira de minério", 0.776, 0.427, "d"]]
+  },
+  "refinaria_isru": {
+   "neon": [["Forno", 0.463, 0.45, "a"], ["Coluna de destilação", 0.535, 0.275, "b"], ["Tanques de gás", 0.688, 0.438, "d"]],
+   "gravura": [["Forno", 0.427, 0.492, "a"], ["Coluna de destilação", 0.575, 0.272, "b"], ["Tanques de gás", 0.776, 0.505, "d"]]
+  },
+  "forno_solar": {
+   "neon": [["Cone de luz", 0.463, 0.487, "a"], ["Espelho segmentado", 0.75, 0.275, "b"], ["Cadinho", 0.22, 0.662, "c"]],
+   "gravura": [["Cone de luz", 0.479, 0.466, "a"], ["Espelho segmentado", 0.738, 0.272, "b"], ["Cadinho", 0.207, 0.699, "c"]]
+  },
+  "eletrolise_regolito": {
+   "neon": [["Rocha fundida", 0.475, 0.438, "l"], ["Eletrodos", 0.57, 0.25, "b"], ["Metal líquido", 0.537, 0.713, "d"]],
+   "gravura": [["Rocha fundida", 0.414, 0.427, "l"], ["Eletrodos", 0.582, 0.259, "b"], ["Metal líquido", 0.492, 0.751, "d"]]
+  },
+  "biomineracao": {
+   "neon": [["Cultura bacteriana", 0.475, 0.35, "a"], ["Bomba de nutrientes", 0.645, 0.463, "b"], ["Minério moído", 0.425, 0.775, "c"]],
+   "gravura": [["Cultura bacteriana", 0.479, 0.466, "a"], ["Nutrientes", 0.678, 0.556, "b"], ["Minério moído", 0.492, 0.751, "c"]]
+  },
+  "painel_fotovoltaico": {
+   "neon": [["Filme fotovoltaico", 0.2, 0.312, "a"], ["Cubo central", 0.525, 0.463, "b"], ["Junta rotativa", 0.608, 0.512, "d"]],
+   "gravura": [["Filme fotovoltaico", 0.22, 0.311, "a"], ["Cubo central", 0.531, 0.427, "b"], ["Junta rotativa", 0.575, 0.51, "d"]]
+  },
+  "gerador_nuclear": {
+   "neon": [["Turbina", 0.525, 0.463, "a"], ["Alternador", 0.67, 0.388, "b"], ["Compressor", 0.237, 0.6, "c"]],
+   "gravura": [["Turbina", 0.479, 0.479, "a"], ["Reator blindado", 0.828, 0.479, "b"], ["Compressor", 0.168, 0.531, "c"]]
+  },
+  "concentrador_stirling": {
+   "neon": [["Espelho em pétalas", 0.45, 0.263, "a"], ["Pistão", 0.5, 0.45, "b"], ["Suporte", 0.5, 0.738, "d"]],
+   "gravura": [["Espelho em pétalas", 0.285, 0.311, "a"], ["Pistão", 0.492, 0.427, "b"], ["Suporte", 0.712, 0.776, "d"]]
+  },
+  "cabo_eletrodinamico": {
+   "neon": [["Campo magnético", 0.155, 0.475, "l"], ["Carretel supercondutor", 0.512, 0.388, "b"], ["Coletor de plasma", 0.233, 0.738, "c"]],
+   "gravura": [["Cabo", 0.507, 0.678, "d"], ["Carretel supercondutor", 0.492, 0.375, "b"], ["Coletor de plasma", 0.492, 0.797, "c"]]
+  },
+  "reator_esferas": {
+   "neon": [["Esferas de combustível", 0.475, 0.475, "a"], ["Barras de controle", 0.6, 0.175, "b"], ["Vaso de pressão", 0.75, 0.575, "d"]],
+   "gravura": [["Esferas de combustível", 0.388, 0.44, "a"], ["Barras de controle", 0.518, 0.246, "b"], ["Vaso de pressão", 0.776, 0.582, "d"]]
+  },
+  "reator_sal_fundido": {
+   "neon": [["Trocador espiral", 0.475, 0.438, "a"], ["Coluna de grafite", 0.613, 0.375, "b"], ["Tanque de drenagem", 0.5, 0.725, "c"]],
+   "gravura": [["Trocador espiral", 0.505, 0.466, "a"], ["Coluna de grafite", 0.616, 0.362, "b"], ["Tanque de drenagem", 0.505, 0.789, "c"]]
+  },
+  "reator_rapido": {
+   "neon": [["Escudo de sombra", 0.45, 0.225, "a"], ["Núcleo rápido", 0.512, 0.5, "b"], ["Bombas", 0.263, 0.645, "c"]],
+   "gravura": [["Escudo de sombra", 0.453, 0.168, "a"], ["Núcleo rápido", 0.505, 0.492, "b"], ["Bombas", 0.285, 0.725, "c"]]
+  },
+  "reator_fusao": {
+   "neon": [["Anel de plasma", 0.4, 0.325, "a"], ["Solenoide central", 0.5, 0.463, "b"], ["Ímãs supercondutores", 0.2, 0.562, "c"]],
+   "gravura": [["Anel de plasma", 0.336, 0.414, "a"], ["Solenoide central", 0.525, 0.362, "b"], ["Ímãs supercondutores", 0.194, 0.686, "c"]]
+  },
+  "radiador_tubos": {
+   "neon": [["Tubos de calor", 0.188, 0.3, "a"], ["Coletor quente", 0.512, 0.463, "b"], ["Tubo em corte", 0.25, 0.655, "c"]],
+   "gravura": [["Tubos de calor", 0.22, 0.362, "a"], ["Coletor quente", 0.505, 0.44, "b"], ["Tubo em corte", 0.802, 0.66, "d"]]
+  },
+  "radiador_gotas": {
+   "neon": [["Barra emissora", 0.425, 0.145, "a"], ["Cortina de gotas", 0.545, 0.425, "b"], ["Coletor giratório", 0.495, 0.87, "c"]],
+   "gravura": [["Barra emissora", 0.207, 0.16, "l"], ["Cortina de gotas", 0.608, 0.492, "d"], ["Coletor giratório", 0.479, 0.815, "c"]]
+  },
+  "radiador_fita": {
+   "neon": [["Tambor quente", 0.225, 0.475, "a"], ["Rolete", 0.863, 0.375, "b"], ["Fita radiante", 0.725, 0.5, "d"]],
+   "gravura": [["Tambor quente", 0.207, 0.44, "a"], ["Rolete", 0.841, 0.479, "b"], ["Motor", 0.621, 0.414, "d"]]
+  },
+  "radiador_dobravel": {
+   "neon": [["Painéis em origami", 0.275, 0.425, "a"], ["Cubo de dobradiças", 0.537, 0.487, "b"], ["Veias de calor", 0.388, 0.65, "d"]],
+   "gravura": [["Painéis em origami", 0.233, 0.349, "a"], ["Cubo de dobradiças", 0.505, 0.466, "b"], ["Veias de calor", 0.401, 0.582, "d"]]
+  }
+ }
+}

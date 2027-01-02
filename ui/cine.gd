@@ -62,7 +62,7 @@ func _ready() -> void:
 	_ship = ShipModel.new()
 	_world.add_child(_ship)
 	_build()
-	_gain = Style.label("", 34, Style.WATER, 800)
+	_gain = Style.label("", 34, Style.SKY_WATER, 800)
 	_gain.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
 	_gain.add_theme_constant_override("outline_size", 10)
 	_gain.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -79,7 +79,7 @@ func _ready() -> void:
 	add_child(bar)
 	var h: HBoxContainer = Style.row(10)
 	bar.add_child(h)
-	_caption = Style.para("", 22, Style.INK, 750)
+	_caption = Style.para("", 22, Style.SKY_INK, 750)
 	_caption.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	_caption.add_theme_constant_override("outline_size", 6)
 	_caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM

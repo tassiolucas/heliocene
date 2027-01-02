@@ -35,6 +35,8 @@ jobs:
         run: $RUNNER_TEMP/godot --headless --path . -s tests/cenas.gd
       - name: Missão guiada seguindo a seta
         run: $RUNNER_TEMP/godot --headless --path . -s tests/guia.gd
+      - name: Troca de arte no meio da partida
+        run: $RUNNER_TEMP/godot --headless --path . -s tests/arte.gd
       - name: Partidas completas entre robôs
         run: $RUNNER_TEMP/godot --headless --path . -s tests/robos.gd
       - name: Modelos de exportação em cache
