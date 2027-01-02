@@ -37,6 +37,7 @@ Esta é a versão 0.12: a Corrida a Marte guiada, o hangar onde a nave 3D muda c
 - Extração de água, lançamento da Terra e encaixe de peças no hangar, também animados.
 - Guia na tela: cartões que explicam e uma seta que mostra onde tocar; um cartão calcula o que falta para voltar à Terra.
 - 25 cartas de tecnologia ilustradas, em sete tipos: aparecem no hangar e no guia, e a coleção completa abre em "Cartas", no menu. Nove já entram nas partidas.
+- Três artes para todas as cartas (guache, neon e gravura de patente), com escolha em "Opções". Os menus e painéis acompanham a arte escolhida.
 - Partidas salvas sozinhas no aparelho, com "Continuar" no menu; opções de cenas, ritmo, tamanho e qualidade.
 
 ## Como abrir
@@ -62,7 +63,7 @@ godot --headless --path . -s tests/run_tests.gd
 
 O mesmo roda no GitHub Actions (`.github/workflows/pagina.yml`), que também publica a página a cada push na `main`.
 
-`tests/cenas.gd` roda todas as cenas em todos os mundos. `tests/guia.gd` joga a missão guiada tocando só onde a seta aponta. `tests/robos.gd` joga partidas inteiras entre robôs em cada destino.
+`tests/cenas.gd` roda todas as cenas em todos os mundos. `tests/guia.gd` joga a missão guiada tocando só onde a seta aponta. `tests/arte.gd` troca a arte no meio da partida. `tests/robos.gd` joga partidas inteiras entre robôs em cada destino.
 
 ## Mapa
 

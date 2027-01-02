@@ -34,7 +34,7 @@ func setup(p_game: Game) -> void:
 	_shade.gui_input.connect(_on_tap)
 	add_child(_shade)
 	_bubble = PanelContainer.new()
-	_bubble.add_theme_stylebox_override("panel", Style.box(Color("14233f"), 18, Style.GOLD, 16, 2))
+	_bubble.add_theme_stylebox_override("panel", Style.box(Style.NOTE, 18, Style.GOLD, 16, 2))
 	_bubble.visible = false
 	_bubble.gui_input.connect(_on_tap)
 	add_child(_bubble)
@@ -58,7 +58,7 @@ func setup(p_game: Game) -> void:
 	h.add_child(_next)
 	_hand = PanelContainer.new()
 	_hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hand.add_theme_stylebox_override("panel", Style.box(Style.GOLD, 12, Style.GOLD, 8))
+	_hand.add_theme_stylebox_override("panel", Style.box(Style.SIGNAL, 12, Style.SIGNAL, 8))
 	_hand.visible = false
 	_hand.draw.connect(_draw_arrow)
 	add_child(_hand)
@@ -184,7 +184,7 @@ func _draw_shade() -> void:
 	_shade.draw_rect(Rect2(0, h.end.y, size.x, size.y - h.end.y), dark)
 	_shade.draw_rect(Rect2(0, h.position.y, h.position.x, h.size.y), dark)
 	_shade.draw_rect(Rect2(h.end.x, h.position.y, size.x - h.end.x, h.size.y), dark)
-	_shade.draw_style_box(Style.box(Color.TRANSPARENT, 14, Color(Style.GOLD, 0.7 + 0.3 * sin(_time * 5.0)), 0, 3), h)
+	_shade.draw_style_box(Style.box(Color.TRANSPARENT, 14, Color(Style.SIGNAL, 0.7 + 0.3 * sin(_time * 5.0)), 0, 3), h)
 
 
 # ------------------------------------------------------------------ seta
@@ -214,9 +214,9 @@ func _place_hand(calm: bool) -> void:
 func _draw_arrow() -> void:
 	if bool(_hand.get_meta("lado", false)):
 		var m := Vector2(_hand.size.x, _hand.size.y * 0.5)
-		_hand.draw_colored_polygon(PackedVector2Array([m + Vector2(-1, -10), m + Vector2(-1, 10), m + Vector2(11, 0)]), Style.GOLD)
+		_hand.draw_colored_polygon(PackedVector2Array([m + Vector2(-1, -10), m + Vector2(-1, 10), m + Vector2(11, 0)]), Style.SIGNAL)
 		return
 	var x: float = clampf(float(_hand.get_meta("ponta", 20.0)), 16.0, _hand.size.x - 16.0)
 	var y: float = _hand.size.y if bool(_hand.get_meta("cima", true)) else 0.0
 	var d: float = 11.0 if y > 0.0 else -11.0
-	_hand.draw_colored_polygon(PackedVector2Array([Vector2(x - 10, y - signf(d)), Vector2(x + 10, y - signf(d)), Vector2(x, y + d)]), Style.GOLD)
+	_hand.draw_colored_polygon(PackedVector2Array([Vector2(x - 10, y - signf(d)), Vector2(x + 10, y - signf(d)), Vector2(x, y + d)]), Style.SIGNAL)

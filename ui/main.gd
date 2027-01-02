@@ -38,6 +38,7 @@ var _engine_part: ModuleState    # a peça do motor em uso
 var safety := false
 
 var _layer: CanvasLayer
+var _root: Control
 var _dpr := 0.0
 
 
@@ -57,6 +58,12 @@ func _ready() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root = root
+	Partidas.ler_opcoes()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--arte="):   # 0 guache, 1 neon, 2 gravura
+			Partidas.opcoes["arte"] = int(arg.trim_prefix("--arte="))
+	Style.use(int(Partidas.opcoes["arte"]))
 	root.theme = Style.theme()
 	_layer.add_child(root)
 	transfer = TransferScene.new()
@@ -71,7 +78,6 @@ func _ready() -> void:
 	root.add_child(space)
 	ground = GroundScene.new()
 	root.add_child(ground)
-	Partidas.ler_opcoes()
 	rede = Rede.new()
 	add_child(rede)
 	rede.sala_aberta.connect(_on_room_open)
@@ -175,8 +181,38 @@ func is_table() -> bool:
 
 
 func apply_options() -> void:
+	if Style.skin != int(Partidas.opcoes["arte"]):
+		_restyle()
 	map_view.use_quality(int(Partidas.opcoes["qualidade"]))
 	_on_resized()
+
+
+## Outra arte: monta de novo a interface com o visual dela, no mesmo ponto em que estava.
+func _restyle() -> void:
+	Style.use(int(Partidas.opcoes["arte"]))
+	_root.theme = Style.theme()
+	var scroll: int = menu._scroll.scroll_vertical
+	hud = _swap(hud, Hud.new(), ["visible", "log_lines"])
+	hangar = _swap(hangar, Hangar.new(), ["visible", "tab"])
+	coach = _swap(coach, Coach.new(), ["enabled", "_cards", "_total", "_seen_step"])
+	menu = _swap(menu, Menu.new(), ["visible", "page", "goal", "rivals", "seats", "water", "limit", "typed", "notice", "status", "pass_action", "card", "kind"])
+	hud.arrange()
+	hangar.arrange()
+	menu.arrange()
+	refresh()
+	await get_tree().process_frame
+	menu._scroll.scroll_vertical = scroll
+
+
+func _swap(old: Control, new: Control, keep: Array) -> Control:
+	_root.add_child(new)
+	_root.move_child(new, old.get_index())
+	new.call("setup", self)
+	for k: String in keep:
+		new.set(k, old.get(k))
+	_root.remove_child(old)
+	old.queue_free()
+	return new
 
 
 func ship() -> StackState:

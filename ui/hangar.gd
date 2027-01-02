@@ -33,7 +33,8 @@ func setup(p_game: Game) -> void:
 	visible = false
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
-	bg.color = Color("0a1020")
+	bg.color = Style.BACK
+	Style.draft(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var pad := MarginContainer.new()
@@ -251,7 +252,7 @@ func _motor(ship: StackState, i: int) -> Button:
 	var rep: Dictionary = Flight.thrust_report(game.db, ship, i, false)
 	var b: Button = Style.button("", "", game.use_engine.bind(i))
 	b.custom_minimum_size = Vector2(0, 44)
-	b.add_theme_stylebox_override("normal", Style.box(Color("12352f") if on else Style.RAISED, 12, Style.TEAL if on else Style.LINE, 8, 2 if on else 1))
+	b.add_theme_stylebox_override("normal", Style.box(Style.ON if on else Style.RAISED, 12, Style.TEAL if on else Style.LINE, 8, 2 if on else 1))
 	var h: HBoxContainer = Style.row(10)
 	b.add_child(h)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
@@ -329,7 +330,7 @@ func _card(id: String, action_text: String, action_icon: String, enabled: bool, 
 		v.add_child(side)
 	front.add_child(Carta.art(id))
 	var tag: HBoxContainer = Style.row(4)
-	tag.add_child(Style.label(game.db.kind_name(kind_), 12, color, 700))
+	tag.add_child(Style.tag(game.db.kind_name(kind_), 12, color))
 	tag.add_child(Style.spacer())
 	tag.add_child(Style.pic("info", 17, Style.DIM))
 	front.add_child(tag)
