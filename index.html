@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<title>Heliocene</title>
+<link rel="preload" href="exo2.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Exo 2"; src: url(exo2.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: #fff; background: #05070f; overflow: hidden; }
+#canvas, #abertura { touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#abertura {
+	position: fixed; inset: 0; z-index: 2; box-sizing: border-box; overflow: hidden;
+	padding: calc(env(safe-area-inset-top) + 5vh) 24px calc(env(safe-area-inset-bottom) + 4vh);
+	display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center;
+	background: radial-gradient(ellipse at 50% 48%, #101a33 0%, #080d1c 45%, #05070f 80%);
+	font: 500 16px/1.4 "Exo 2", system-ui, sans-serif;
+	user-select: none; -webkit-user-select: none; transition: opacity .7s ease;
+}
+#abertura.fim { opacity: 0; }   /* segue recebendo toques até sumir: o toque que começa o jogo não aperta o menu */
+#abertura > * { position: relative; }
+#cena { position: absolute; inset: 0; width: 100%; height: 100%; }
+h1 { margin: 0; font-weight: 800; font-size: clamp(36px, min(11vw, 13vh), 76px); line-height: 1; letter-spacing: .02em; }
+#lema { margin: 8px 0 0; font-weight: 600; font-size: clamp(15px, 4.2vw, 22px); color: #ffd66e; }
+#estado { width: 100%; max-width: 520px; }
+#etapa { font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+#dica { color: #aab8d6; min-height: 2.8em; margin: 6px 0 0; transition: opacity .4s; text-wrap: balance; }
+#estado.abrindo #etapa { animation: pulsa 1.4s ease-in-out infinite alternate; }
+@keyframes pulsa { to { opacity: .45; } }
+#erro { display: none; }
+#abertura.falhou #etapa, #abertura.falhou #dica { display: none; }
+#abertura.falhou #erro { display: block; }
+#erro p { margin: 0 0 14px; }
+#erro small { display: block; color: #aab8d6; margin-bottom: 14px; overflow-wrap: anywhere; }
+#erro button { font: 700 17px "Exo 2", system-ui, sans-serif; min-height: 48px; padding: 0 28px; border: 0; border-radius: 12px; background: #5fe0c0; color: #06201a; }
+#ampliada { position: fixed; inset: 0; z-index: 4; background: rgba(3,5,12,.8); touch-action: auto; }
+#ampliada p { position: absolute; margin: 0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; font: 600 20px/1.4 "Exo 2", system-ui, sans-serif; }
+@media (max-height: 460px) { #abertura { padding-top: 14px; padding-bottom: 12px; } #dica { min-height: 1.4em; margin-top: 2px; font-size: 15px; } #estado { max-width: 700px; } }
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<meta name="description" content="Heliocene: Race for the Solar System. Protótipo de voo de um jogo de exploração espacial."><script src="peerjs.min.js"></script><script src="rede.js"></script><script src="musica.js"></script>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="abertura">
+	<canvas id="cena" aria-hidden="true"></canvas>
+	<header>
+		<h1>HELIOCENE</h1>
+		<p id="lema" lang="en">Race for the Solar System</p>
+	</header>
+	<div id="estado">
+		<div id="etapa" role="status">Preparando a partida</div>
+		<p id="dica"></p>
+		<div id="erro" role="alert"><p></p><small></small><button type="button">Tentar de novo</button></div>
+	</div>
+</div>
+<noscript>O jogo precisa do JavaScript ligado no navegador.</noscript>
+<script>
+// Zoom da página. O Safari ignora user-scalable=no e, com a página ampliada, diz que a
+// janela encolheu (innerWidth); o Godot encolhia a tela do jogo junto. Aqui o gesto fica
+// com o mapa, o tamanho informado é sempre o da página inteira e um zoom que escape é desfeito;
+// se o navegador não deixar, um aviso cobre o jogo e devolve a pinça à pessoa.
+(function () {
+	const vista = window.visualViewport, meta = document.querySelector('meta[name=viewport]'), normal = meta.content;
+	const nativo = {};
+	for (const k of ['innerWidth', 'innerHeight']) {
+		const d = Object.getOwnPropertyDescriptor(window, k) || Object.getOwnPropertyDescriptor(Window.prototype, k);
+		nativo[k] = () => d.get.call(window);
+	}
+	const ampliada = () => !!vista && Math.abs(vista.scale - 1) > 0.01;
+	let base = null;
+	function inteira() {
+		if (!ampliada()) base = [nativo.innerWidth(), nativo.innerHeight()];
+		else {   // ampliada: vale a última medida normal, a não ser que o aparelho tenha girado
+			const l = Math.round(vista.width * vista.scale);
+			if (!base || Math.abs(l - base[0]) > base[0] * 0.03) base = [l, Math.round(vista.height * vista.scale)];
+		}
+		return base;
+	}
+	inteira();
+	Object.defineProperty(window, 'innerWidth', {configurable: true, get: () => inteira()[0]});
+	Object.defineProperty(window, 'innerHeight', {configurable: true, get: () => inteira()[1]});
+
+	let dedos = 0, escala = 1, relogio = 0, aviso = null;
+	const nao = (e) => { if (e.cancelable) e.preventDefault(); };
+	const firme = {passive: false, capture: true};
+	for (const n of ['touchstart', 'touchend', 'touchcancel']) window.addEventListener(n, (e) => { dedos = e.touches.length; if (!dedos) desfazer(); }, {passive: true, capture: true});
+	window.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && !aviso) nao(e); }, firme);
+	window.addEventListener('dblclick', nao, firme);
+	window.addEventListener('wheel', (e) => { if (e.ctrlKey && !aviso) nao(e); }, firme);
+	// Pinça no trackpad do iPad ou do Mac: vem sem dedos na tela e vira a roda do mouse no mapa.
+	window.addEventListener('gesturestart', (e) => { if (!aviso) nao(e); escala = 1; }, firme);
+	window.addEventListener('gestureend', nao, firme);
+	window.addEventListener('gesturechange', (e) => {
+		if (aviso) return;
+		nao(e);
+		if (dedos || e.target.id !== 'canvas') return;
+		for (let i = 0; i < 8 && Math.abs(Math.log(e.scale / escala)) >= Math.log(1.12); i++) {
+			const perto = e.scale > escala;
+			escala *= perto ? 1.12 : 1 / 1.12;
+			e.target.dispatchEvent(new WheelEvent('wheel', {deltaY: perto ? -100 : 100, clientX: e.clientX, clientY: e.clientY, bubbles: true, cancelable: true}));
+		}
+	}, firme);
+
+	function desfazer() {
+		clearTimeout(relogio);
+		if (!ampliada()) {
+			if (aviso) { aviso.remove(); aviso = null; }
+			return;
+		}
+		if (aviso) return;
+		relogio = setTimeout(() => {
+			if (dedos || !ampliada()) return;
+			meta.content = normal + ', maximum-scale=1.0';
+			setTimeout(() => { meta.content = normal; window.scrollTo(0, 0); }, 100);
+			relogio = setTimeout(avisar, 500);
+		}, 200);
+	}
+	function avisar() {
+		if (dedos || aviso || !ampliada()) return;
+		const v = vista;
+		aviso = document.createElement('div');
+		aviso.id = 'ampliada';
+		aviso.innerHTML = '<p>A página ficou ampliada. Junte dois dedos na tela para voltar ao tamanho normal.</p>';
+		aviso.firstChild.style.cssText = `left:${v.offsetLeft}px;top:${v.offsetTop}px;width:${v.width}px;height:${v.height}px;font-size:${20 / v.scale}px;padding:0 ${32 / v.scale}px`;
+		document.body.appendChild(aviso);
+	}
+	if (vista) vista.addEventListener('resize', desfazer);
+}());
+</script>
+<script src="index.js"></script>
+<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":33191040,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+
+// Tela de abertura: o carregamento é uma viagem da Terra a Marte pela elipse de
+// transferência. Os mundos andam no ritmo certo, então Marte chega junto com a nave.
+const abertura = (function () {
+	const raiz = document.getElementById('abertura'), cena = document.getElementById('cena');
+	const estado = document.getElementById('estado'), etapa = document.getElementById('etapa'), dica = document.getElementById('dica');
+	const g = cena.getContext('2d');
+	const DICAS = [
+		'O caminho mais econômico até Marte é meia elipse e leva cerca de nove meses.',
+		'A janela para ir a Marte se abre a cada 26 meses, quando os dois mundos se alinham.',
+		'Combustível também pesa: cada tanque a mais deixa a nave mais lenta para acelerar.',
+		'Água é combustível. Onde há gelo, dá para encher o tanque de novo.',
+		'Perto do Sol os painéis rendem mais. Longe dele, quase nada.',
+		'Descer é fácil de esquecer: guarde combustível para sair de lá.',
+	];
+	let TILT = 0.46;
+	const MARTE = 1.524, A = (1 + MARTE) / 2, E = (MARTE - 1) / (MARTE + 1);
+	const img = {};
+	for (const n of ['terra', 'marte', 'nave']) { img[n] = new Image(); img[n].src = n + '.webp'; }
+	const estrelas = Array.from({length: 170}, () => [Math.random(), Math.random(), Math.random() * 1.1 + 0.4, Math.random() * 6.3]);
+	let L = 0, H = 0, alvo = 0, p = 0, antes = 0, baixou = false, vivo = true, fim = null, esperando = false, n = Math.floor(Math.random() * DICAS.length);
+
+	function medir() {
+		const d = Math.min(2, window.devicePixelRatio || 1);
+		L = raiz.clientWidth; H = raiz.clientHeight;
+		TILT = Math.min(0.8, Math.max(0.46, 0.5 * H / L * 0.9));   // em pé, a órbita é vista mais de cima
+		cena.width = L * d; cena.height = H * d;
+		g.setTransform(d, 0, 0, d, 0, 0);
+	}
+	function naElipse(f) {   // f = fração do tempo de voo; devolve raio e ângulo
+		const m = Math.PI * f;
+		let e = m;
+		for (let i = 0; i < 6; i++) e -= (e - E * Math.sin(e) - m) / (1 - E * Math.cos(e));
+		return [A * (1 - E * Math.cos(e)), Math.PI + 2 * Math.atan2(Math.sqrt(1 + E) * Math.sin(e / 2), Math.sqrt(1 - E) * Math.cos(e / 2))];
+	}
+	function desenhar(t) {
+		const meio = H * 0.47, R = Math.min(L * 0.92 / 3.3, H * (H < 460 ? 0.60 : 0.54) / (3.3 * TILT));
+		const xy = (r, a) => [L / 2 + r * R * Math.cos(a), meio - r * R * Math.sin(a) * TILT];
+		g.clearRect(0, 0, L, H);
+		g.fillStyle = '#fff';
+		for (const [x, y, s, f] of estrelas) {
+			g.globalAlpha = 0.25 + 0.3 * s + 0.2 * Math.sin(t * 1.3 + f);
+			g.fillRect(x * L, y * H, s, s);
+		}
+		g.globalAlpha = 1;
+		g.lineWidth = 1.5;
+		for (const [r, c] of [[1, 'rgba(110,170,255,.38)'], [MARTE, 'rgba(255,140,95,.38)']]) {
+			g.strokeStyle = c; g.beginPath(); g.ellipse(L / 2, meio, r * R, r * R * TILT, 0, 0, 7); g.stroke();
+		}
+		const trilha = (a, b, cor, grossura, traco) => {
+			g.beginPath();
+			for (let i = 0; i <= 60; i++) g.lineTo(...xy(...naElipse(a + (b - a) * i / 60)));
+			g.strokeStyle = cor; g.lineWidth = grossura; g.setLineDash(traco); g.stroke(); g.setLineDash([]);
+		};
+		trilha(p, 1, 'rgba(255,224,140,.45)', 1.5, [3, 7]);
+		g.lineCap = 'round';
+		trilha(0, p, 'rgba(255,214,110,.22)', 9, []);
+		trilha(0, p, '#ffd66e', 3, []);
+		const mundo = (nome, r, a, raio) => {
+			const [x, y] = xy(r, a), k = raio * R * (1 - 0.13 * Math.sin(a));
+			return [y, () => {
+				if (!img[nome].naturalWidth) return;
+				g.drawImage(img[nome], x - k, y - k, 2 * k, 2 * k);
+				const dx = L / 2 - x, dy = meio - y, q = Math.hypot(dx, dy) || 1;   // lado da noite
+				const s = g.createRadialGradient(x + dx / q * k * 0.75, y + dy / q * k * 0.75, k * 0.3, x + dx / q * k * 0.55, y + dy / q * k * 0.55, k * 1.75);
+				s.addColorStop(0, 'rgba(3,5,12,0)'); s.addColorStop(0.45, 'rgba(3,5,12,.15)'); s.addColorStop(0.85, 'rgba(3,5,12,.7)'); s.addColorStop(1, 'rgba(3,5,12,.78)');
+				g.fillStyle = s; g.beginPath(); g.arc(x, y, k + 0.6, 0, 7); g.fill();
+			}];
+		};
+		const sol = [meio, () => {
+			const k = R * (0.62 + 0.015 * Math.sin(t * 1.7)), s = g.createRadialGradient(L / 2, meio, 0, L / 2, meio, k);
+			s.addColorStop(0, '#fff'); s.addColorStop(0.17, '#fff3c4'); s.addColorStop(0.23, 'rgba(255,190,80,.62)'); s.addColorStop(0.5, 'rgba(255,140,40,.16)'); s.addColorStop(1, 'rgba(255,120,30,0)');
+			g.fillStyle = s; g.fillRect(L / 2 - k, meio - k, 2 * k, 2 * k);
+		}];
+		const [r, a] = naElipse(p), [x, y] = xy(r, a), [x0, y0] = xy(...naElipse(Math.max(0, p - 0.004))), [x1, y1] = xy(...naElipse(Math.min(1, p + 0.004)));
+		const nave = [y, () => {
+			if (!img.nave.naturalWidth) return;
+			const w = Math.max(46, R * 0.36), h = w * img.nave.naturalHeight / img.nave.naturalWidth;
+			const queima = Math.max(1 - p / 0.10, (p - 0.90) / 0.10, 0) * (0.85 + 0.15 * Math.sin(t * 50));   // só nas pontas, como num voo de verdade
+			g.save(); g.translate(x, y); g.rotate(Math.atan2(y1 - y0, x1 - x0));
+			if (queima > 0) {
+				const c = w * 0.9 * queima, s = g.createLinearGradient(-w * 0.46, 0, -w * 0.46 - c, 0);
+				s.addColorStop(0, 'rgba(255,250,225,.95)'); s.addColorStop(0.25, 'rgba(255,190,90,.7)'); s.addColorStop(1, 'rgba(255,120,40,0)');
+				g.fillStyle = s; g.beginPath(); g.moveTo(-w * 0.46, -h * 0.16); g.quadraticCurveTo(-w * 0.46 - c * 0.5, -h * 0.34, -w * 0.46 - c, 0); g.quadraticCurveTo(-w * 0.46 - c * 0.5, h * 0.34, -w * 0.46, h * 0.16); g.fill();
+			}
+			g.drawImage(img.nave, -w / 2, -h / 2, w, h);
+			g.restore();
+		}];
+		[sol, mundo('terra', 1, Math.PI + 4.456 * p, 0.115), mundo('marte', MARTE, -2.367 * (1 - p), 0.085)].sort((u, v) => u[0] - v[0]).forEach((o) => o[1]());
+		nave[1]();
+	}
+	function quadro(ms) {
+		if (!vivo) return;
+		const dt = Math.min(0.1, (ms - antes) / 1000);
+		antes = ms;
+		if (baixou && !fim) alvo += (0.975 - alvo) * dt * 0.12;
+		p += (alvo - p) * (1 - Math.exp(-dt * (fim ? 7 : 3)));
+		if (raiz.clientWidth !== L || raiz.clientHeight !== H) medir();
+		desenhar(ms / 1000);
+		if (fim && p > 0.992) { const f = fim; fim = null; alvo = p = 1; f(); }
+		requestAnimationFrame(quadro);
+	}
+	function trocar() {
+		dica.style.opacity = 0;
+		setTimeout(() => { if (esperando) return; n = (n + 1) % DICAS.length; dica.textContent = DICAS[n]; dica.style.opacity = 1; }, 400);
+	}
+	dica.textContent = DICAS[n];
+	const relogio = setInterval(trocar, 6000);
+	medir();
+	requestAnimationFrame(quadro);
+
+	return {
+		progresso(atual, total) {
+			if (!(atual > 0 && total > 0)) return;
+			alvo = Math.max(alvo, 0.9 * atual / total);
+			if (atual >= total) {
+				baixou = true;
+				estado.classList.add('abrindo');
+				etapa.textContent = 'Chegando: abrindo o jogo';
+			} else {
+				etapa.textContent = `Baixando o jogo: ${Math.floor(100 * atual / total)}% de ${Math.round(total / 1048576)} MB`;
+			}
+		},
+		pronto() {
+			if (fim || alvo === 1) return;
+			alvo = 1;
+			const sair = () => {
+				if (esperando || raiz.classList.contains('fim')) return;
+				// O navegador só solta o som depois de um toque. Sem nenhum até aqui, pede um,
+				// e o menu já entra com música.
+				if (window.HelioMusica && HelioMusica.presa()) {
+					esperando = true;
+					clearInterval(relogio);
+					estado.classList.add('abrindo');
+					const clique = matchMedia('(pointer: fine)').matches;
+					etapa.textContent = clique ? 'Clique para começar' : 'Toque para começar';
+					dica.textContent = 'O som começa junto.';
+					dica.style.opacity = 1;
+					const vai = () => {
+						for (const n of ['pointerup', 'keydown']) window.removeEventListener(n, vai, true);
+						esperando = false;
+						ir();
+					};
+					for (const n of ['pointerup', 'keydown']) window.addEventListener(n, vai, true);
+					return;
+				}
+				ir();
+			};
+			const ir = () => {
+				if (raiz.classList.contains('fim')) return;
+				raiz.classList.add('fim');
+				clearInterval(relogio);
+				setTimeout(() => { vivo = false; raiz.remove(); }, 800);
+			};
+			fim = sair;
+			setTimeout(sair, 1500);   // aparelho lento não fica preso aqui
+		},
+		falhou(texto, detalhe) {
+			raiz.classList.add('falhou');
+			clearInterval(relogio);
+			document.querySelector('#erro p').textContent = texto;
+			document.querySelector('#erro small').textContent = detalhe || '';
+			document.querySelector('#erro button').onclick = () => location.reload();
+		},
+	};
+}());
+window.jogoPronto = abertura.pronto;   // o jogo chama quando o primeiro quadro está na tela
+
+(function () {
+	const falta = Engine.getMissingFeatures({threads: GODOT_THREADS_ENABLED});
+	if (falta.length) {
+		abertura.falhou('Este navegador não consegue rodar o jogo. Atualize-o ou tente outro.', falta.join('; '));
+		return;
+	}
+	new Engine(GODOT_CONFIG).startGame({onProgress: abertura.progresso}).then(
+		() => setTimeout(abertura.pronto, 15000),   // reserva, se o aviso do jogo não vier
+		(e) => { console.error(e); abertura.falhou('O jogo não carregou. Confira a conexão e tente de novo.', String((e && e.message) || e || '')); });
+}());
+</script>
+</body>
+</html>
+
