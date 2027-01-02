@@ -141,6 +141,13 @@ Atualizado em 01/01/2027.
 - Na web, a música sai de `web/musica.js`: o MP3 só baixa quando vai tocar e é decodificado fora da linha principal. Nas outras versões, sai de `assets/musicas/`.
 - `tools/som.py PASTA` apara, nivela e emenda os arquivos brutos. Som novo: pôr o bruto na pasta, rodar e dar um volume em `MESA`.
 
+## Feito (02/01/2027): zoom da página e som no iPad
+
+- Zoom: com a página ampliada, o Safari diz que a janela encolheu e o Godot encolhia a tela. `tools/pagina.html` informa sempre o tamanho inteiro, passa a pinça do trackpad ao mapa e, se a página ampliar mesmo assim, tenta desfazer; se não der, pede a pinça de volta.
+- Som: o navegador só libera o som depois de um toque, então a abertura termina em "Toque para começar" quando ainda não houve nenhum. `web/musica.js` vigia as duas saídas de som (música e Godot) e as religa depois de uma interrupção; download de música que falha é repetido.
+- O nome é pedido numa caixa da própria página (`perguntar` em `web/rede.js`). Não usar `window.prompt` nem `alert`: eles cortam o som no iPad.
+- `tests/web/bateria.js` testa tudo isso no navegador, medindo o som; `tests/web/gravar.js` grava uma partida com imagem e som.
+
 ## Limites conhecidos
 
 - Ângulos dos mundos são de composição, não de uma data real; asteroides do cinturão ficam um pouco afastados do seu raio para dar leitura.
